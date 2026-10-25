@@ -193,7 +193,7 @@ const GigDetail = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-7">
       {gigLoading ? (
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-8 text-center">
           <div className="inline-flex items-center gap-3 text-zinc-300">
@@ -232,11 +232,12 @@ const GigDetail = () => {
           {/* Main Content */}
           <div className="space-y-8">
             {/* Header Section */}
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <h1 className="text-4xl font-bold text-white mb-2">{gig.title}</h1>
-                  <p className="text-lg text-zinc-400">{gig.description}</p>
+              <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 sm:p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1">
+                  <p className="page-kicker">Project brief</p>
+                  <h1 className="page-title mt-3 text-3xl font-extrabold text-white sm:text-4xl">{gig.title}</h1>
+                  <p className="mt-3 max-w-3xl text-base leading-8 text-slate-400">{gig.description}</p>
                 </div>
                 <span className={`px-4 py-2 rounded-full text-sm font-semibold uppercase whitespace-nowrap ${statusBadgeClass}`}>
                   {gig.status}
@@ -248,7 +249,7 @@ const GigDetail = () => {
                 <div className="flex gap-3 flex-wrap">
                   <Button
                     onClick={handleMessageOwner}
-                    className="bg-zinc-800 text-white hover:bg-zinc-700 flex items-center gap-2"
+                    className="border-white/10 bg-white/[0.06] text-white hover:bg-white/[0.1] flex items-center gap-2"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -266,7 +267,7 @@ const GigDetail = () => {
                 {isOwner ? (
                   <>
                     {/* Gig Owner View - Show all bids */}
-                    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-6">
+                    <div className="surface-panel rounded-2xl p-6 space-y-6">
                       <h2 className="text-2xl font-bold text-white">Received Bids</h2>
 
                       {bidsLoading ? (
@@ -360,7 +361,7 @@ const GigDetail = () => {
                         </div>
                       </div>
                     ) : (
-                      <form onSubmit={handleBidSubmit} className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 space-y-6">
+                      <form onSubmit={handleBidSubmit} className="surface-panel rounded-2xl p-6 space-y-6">
                         <h2 className="text-2xl font-bold text-white">Submit Your Proposal</h2>
 
                         <div className="space-y-2">
@@ -512,7 +513,7 @@ const GigDetail = () => {
               {/* Right Sidebar */}
               <div className="lg:col-span-1 space-y-6">
                 {/* Tips Card */}
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 backdrop-blur-sm p-6 space-y-4 sticky top-24">
+                  <div className="surface-panel sticky top-24 rounded-2xl p-6 space-y-4">
                   <div className="flex items-center gap-2 text-white font-semibold">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
@@ -553,7 +554,7 @@ const GigDetail = () => {
                 </div>
 
                 {/* Project Summary Card */}
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 backdrop-blur-sm p-6 space-y-4">
+                <div className="surface-panel rounded-2xl p-6 space-y-4">
                   <div className="text-white font-semibold">Project Summary</div>
                   <div className="space-y-3 text-sm">
                     <div className="flex items-center justify-between">

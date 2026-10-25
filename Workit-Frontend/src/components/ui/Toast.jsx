@@ -33,10 +33,10 @@ const Toast = ({
       iconColor: 'text-rose-400',
     },
     info: {
-      bg: 'bg-blue-900/90',
-      border: 'border-blue-700',
+      bg: 'bg-zinc-800/95',
+      border: 'border-white/15',
       icon: 'ℹ',
-      iconColor: 'text-blue-400',
+      iconColor: 'text-zinc-200',
     },
     bid: {
       bg: 'bg-amber-900/90',

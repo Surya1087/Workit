@@ -102,7 +102,7 @@ const MilestonesPanel = ({ gigId, isOwner, isParticipant }) => {
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {!isOwner && milestone.status === 'planned' && <button type="button" onClick={() => updateStatus(milestone._id, 'in_progress')} className="rounded-lg bg-zinc-800 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-700">Start</button>}
-                {!isOwner && milestone.status === 'in_progress' && <button type="button" onClick={() => updateStatus(milestone._id, 'submitted')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs text-white hover:bg-blue-700">Submit for review</button>}
+                {!isOwner && milestone.status === 'in_progress' && <button type="button" onClick={() => updateStatus(milestone._id, 'submitted')} className="rounded-lg bg-white px-3 py-2 text-xs text-zinc-950 hover:bg-zinc-200">Submit for review</button>}
                 {isOwner && milestone.status === 'submitted' && <><button type="button" onClick={() => updateStatus(milestone._id, 'approved')} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs text-white hover:bg-emerald-700">Approve</button><button type="button" onClick={() => updateStatus(milestone._id, 'changes_requested')} className="rounded-lg bg-amber-700 px-3 py-2 text-xs text-white hover:bg-amber-800">Request changes</button></>}
               </div>
             </div>

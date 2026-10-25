@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApiClient } from '../hooks/useApiClient';
 import { getApiErrorMessage } from '../utils/apiError';
 
@@ -64,9 +64,13 @@ const GigOwnerDashboard = () => {
     navigate(`/gigs/${gigId}`);
   };
 
+  const openCount = gigs.filter((gig) => gig.status === 'open').length;
+  const assignedCount = gigs.filter((gig) => gig.status === 'assigned').length;
+  const totalBudget = gigs.reduce((sum, gig) => sum + (Number(gig.budget) || 0), 0);
+
   if (loading) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-8 text-center">
+      <div className="surface-panel rounded-2xl p-8 text-center">
         <div className="inline-flex items-center gap-3 text-zinc-300">
           <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
@@ -80,7 +84,7 @@ const GigOwnerDashboard = () => {
 
   if (error && gigs.length === 0) {
     return (
-      <div className="rounded-2xl border border-rose-800 bg-rose-900/30 p-6 text-center">
+      <div className="rounded-2xl border border-rose-300/15 bg-rose-300/10 p-6 text-center">
         <div className="flex items-center justify-center gap-3 text-rose-200">
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -93,23 +97,24 @@ const GigOwnerDashboard = () => {
 
   if (gigs.length === 0) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-12 text-center space-y-4">
+      <div className="surface-panel rounded-2xl p-12 text-center space-y-4">
         <svg className="w-16 h-16 text-zinc-600 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m0 0h6m-6-6v-6m0 6v6m0-6h-6m0 0H0" />
         </svg>
         <div className="space-y-2">
           <p className="text-lg font-semibold text-white">No gigs posted yet</p>
           <p className="text-sm text-zinc-400">Start by posting a gig to find freelancers for your project</p>
+          <Link to="/gigs/new" className="inline-flex rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200">Post your first gig</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl space-y-7">
       {/* Success Message */}
       {successMessage && (
-        <div className="rounded-2xl border border-emerald-800 bg-emerald-900/30 p-4">
+          <div className="rounded-2xl border border-emerald-300/15 bg-emerald-300/10 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 text-emerald-200">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -147,19 +152,42 @@ const GigOwnerDashboard = () => {
         </div>
       )}
 
-      <h2 className="text-2xl font-bold text-white mb-6">Your Posted Gigs ({gigs.length})</h2>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div><p className="page-kicker">Client workspace</p><h1 className="page-title mt-2 text-4xl font-extrabold text-white">Your gigs</h1><p className="mt-2 text-sm text-slate-400">Manage the opportunities you have opened for talented people.</p></div>
+          <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-200">{gigs.length} posted</span>
+        </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="soft-panel rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Open gigs</p><p className="mt-3 font-display text-3xl font-extrabold text-white">{openCount}</p><p className="mt-1 text-xs text-slate-500">Ready for proposals</p></div>
+        <div className="soft-panel rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Assigned</p><p className="mt-3 font-display text-3xl font-extrabold text-emerald-300">{assignedCount}</p><p className="mt-1 text-xs text-slate-500">Currently in motion</p></div>
+        <div className="soft-panel rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Total budget</p><p className="mt-3 font-display text-3xl font-extrabold text-white">${totalBudget.toLocaleString()}</p><p className="mt-1 text-xs text-slate-500">Across your posted work</p></div>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Link to="/gigs/new" className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200">+ Post a new gig</Link>
+        <Link to="/dashboard/bids" className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.1]">Review your bids</Link>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="surface-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Workspace pulse</p><h2 className="mt-2 font-display text-lg font-bold text-white">Keep every opportunity moving</h2></div><span className="text-sm font-bold text-zinc-200">{gigs.length ? Math.round((assignedCount / gigs.length) * 100) : 0}%</span></div>
+          <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full bg-white transition-all" style={{ width: `${gigs.length ? Math.max(assignedCount ? 8 : 0, Math.round((assignedCount / gigs.length) * 100)) : 0}%` }} /></div>
+          <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>{assignedCount} active project{assignedCount === 1 ? '' : 's'}</span><span>{openCount} waiting for proposals</span></div>
+        </div>
+        <div className="surface-panel rounded-2xl p-5"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Recent activity</p><div className="mt-4 space-y-3">{gigs.slice(0, 3).map((gig) => <button type="button" key={gig.id} onClick={() => handleGigClick(gig.id)} className="flex w-full items-center gap-3 text-left"><span className="h-2 w-2 rounded-full bg-white/70" /><span className="min-w-0 flex-1 truncate text-sm text-slate-300">{gig.title}</span><span className="text-xs capitalize text-slate-600">{gig.status}</span></button>)}</div></div>
+      </div>
       
       <div className="grid gap-6 md:grid-cols-2">
         {gigs.map((gig) => (
           <div 
             key={gig.id} 
-            className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 hover:border-zinc-700 transition-all cursor-pointer group"
+            className="group cursor-pointer rounded-2xl border border-white/[0.08] bg-white/[0.035] p-6 transition-all hover:-translate-y-1 hover:border-white/25 hover:bg-white/[0.06]"
             onClick={() => handleGigClick(gig.id)}
           >
             {/* Header with Status */}
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
-                <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition">{gig.title}</h3>
+                <h3 className="text-xl font-bold text-white mb-2 group-hover:text-zinc-200 transition">{gig.title}</h3>
                 <div className="flex items-center gap-3">
                   <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
                     gig.status === 'open'
@@ -199,7 +227,7 @@ const GigOwnerDashboard = () => {
                   e.stopPropagation();
                   handleGigClick(gig.id);
                 }}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 transition border border-blue-700"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 px-4 py-2 transition border border-white/20"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />

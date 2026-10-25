@@ -83,7 +83,7 @@ export const NotificationBell = () => {
       {/* Bell Button */}
       <button
         onClick={handleToggle}
-        className="relative p-2 text-zinc-400 hover:text-white transition-colors rounded-full hover:bg-zinc-800"
+        className="relative rounded-xl p-2.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
         aria-label="Notifications"
       >
         <svg
@@ -101,7 +101,7 @@ export const NotificationBell = () => {
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
+           <span className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-bold text-zinc-950">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -109,7 +109,7 @@ export const NotificationBell = () => {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-lg shadow-2xl overflow-hidden z-50">
+         <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-slate-900/95 shadow-2xl shadow-slate-950/50 backdrop-blur-xl sm:w-96">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
             <h3 className="font-semibold text-white text-sm">Notifications</h3>
@@ -172,7 +172,7 @@ export const NotificationBell = () => {
                           {notification.title}
                         </h4>
                         {!notification.read && (
-                          <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                           <span className="w-2 h-2 bg-white rounded-full flex-shrink-0" />
                         )}
                       </div>
                       <p className="text-xs text-zinc-400 line-clamp-2">

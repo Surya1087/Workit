@@ -90,17 +90,17 @@ const GigCreate = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 text-slate-50">
+    <div className="mx-auto max-w-6xl space-y-7 text-slate-50">
       {/* Header Section */}
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800/60 backdrop-blur-sm border border-zinc-700/50 mb-2">
+      <div className="space-y-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5">
           <svg className="w-4 h-4 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          <span className="text-sm text-zinc-300">Post a New Opportunity</span>
+          <span className="text-xs font-semibold text-zinc-200">Post a new opportunity</span>
         </div>
-        <h1 className="text-4xl md:text-5xl font-bold text-white">Create Your Gig</h1>
-        <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
+        <h1 className="page-title text-4xl font-extrabold text-white md:text-5xl">Create a gig people want to join.</h1>
+        <p className="max-w-2xl text-base leading-7 text-slate-400">
           Describe your project and connect with talented freelancers ready to bring your vision to life.
         </p>
       </div>
@@ -108,7 +108,7 @@ const GigCreate = () => {
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Form Section */}
         <div className="lg:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-900/50 backdrop-blur-sm p-8 shadow-lg">
+           <form onSubmit={handleSubmit} className="surface-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8">
             {/* Title */}
             <div className="space-y-3">
               <label className="text-sm font-semibold text-white flex items-center gap-2" htmlFor="title">
@@ -125,7 +125,7 @@ const GigCreate = () => {
                 placeholder="e.g., Build a Modern Landing Page with React"
                 disabled={loading}
                 required
-                className="border-zinc-700 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-zinc-600 text-lg py-3"
+                 className="border-white/[0.1] bg-white/[0.045] text-white placeholder:text-slate-600 focus:border-white/30 focus:ring-white/10 text-lg py-3"
               />
               <p className="text-xs text-zinc-500">Make it clear and specific to attract the right talent</p>
             </div>
@@ -147,7 +147,7 @@ const GigCreate = () => {
                 placeholder="Describe your project in detail...&#10;&#10;• What needs to be done?&#10;• What are the key requirements?&#10;• What skills are needed?&#10;• Any specific deadlines or milestones?"
                 disabled={loading}
                 required
-                className="border-zinc-700 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-zinc-600"
+                 className="border-white/[0.1] bg-white/[0.045] text-white placeholder:text-slate-600 focus:border-white/30 focus:ring-white/10"
               />
               <p className="text-xs text-zinc-500">The more details you provide, the better proposals you'll receive</p>
             </div>
@@ -173,7 +173,7 @@ const GigCreate = () => {
                   placeholder="500"
                   disabled={loading}
                   required
-                  className="border-zinc-700 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-zinc-600 text-lg py-3 pl-8"
+                   className="border-white/[0.1] bg-white/[0.045] text-white placeholder:text-slate-600 focus:border-white/30 focus:ring-white/10 text-lg py-3 pl-8"
                 />
               </div>
               <p className="text-xs text-zinc-500">Set a competitive budget to attract quality freelancers</p>
@@ -192,7 +192,7 @@ const GigCreate = () => {
               <Button 
                 type="submit" 
                 disabled={loading}
-                className="flex-1 bg-white text-zinc-950 hover:bg-zinc-100 py-3 text-base font-semibold"
+                 className="flex-1 bg-white text-zinc-950 hover:bg-zinc-200 py-3 text-base font-semibold"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
@@ -214,7 +214,7 @@ const GigCreate = () => {
               <button
                 type="button"
                 onClick={() => navigate('/gigs')}
-                className="px-6 py-3 border-2 border-zinc-700 text-white rounded-lg hover:bg-zinc-800/50 transition-all font-semibold"
+                 className="rounded-xl border border-white/10 px-6 py-3 font-semibold text-white transition-all hover:bg-white/[0.06]"
                 disabled={loading}
               >
                 Cancel

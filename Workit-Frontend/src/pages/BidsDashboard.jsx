@@ -190,7 +190,7 @@ const BidsDashboard = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-7">
       {successMessage && (
         <div className="rounded-2xl border border-emerald-800 bg-emerald-900/30 p-4 text-emerald-200">
           {successMessage}
@@ -198,17 +198,20 @@ const BidsDashboard = () => {
       )}
 
       {/* Header */}
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800/60 backdrop-blur-sm border border-zinc-700/50 mb-2">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5">
           <svg className="w-4 h-4 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
           </svg>
-          <span className="text-sm text-zinc-300">Your Bids</span>
+          <span className="text-xs font-semibold text-zinc-200">Freelancer workspace</span>
         </div>
-        <h1 className="text-4xl md:text-5xl font-bold text-white">Bids Dashboard</h1>
-        <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
+        <h1 className="page-title text-4xl font-extrabold text-white md:text-5xl">Your proposals</h1>
+        <p className="max-w-2xl text-base leading-7 text-slate-400">
           Track all your submitted bids and manage your pipeline.
         </p>
+        </div>
+        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 lg:text-right"><p className="text-xs text-slate-500">Active pipeline</p><p className="mt-1 font-display text-2xl font-bold text-white">{stats.total}</p><p className="text-xs text-slate-500">submitted proposals</p></div>
       </div>
 
       {/* Stats */}

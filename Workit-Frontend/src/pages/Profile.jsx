@@ -96,19 +96,19 @@ const Profile = () => {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-7">
       <div>
-        <p className="text-sm font-medium text-zinc-400">Your public presence</p>
-        <h1 className="mt-2 text-4xl font-bold text-white">Profile</h1>
-        <p className="mt-3 text-zinc-400">
+        <p className="page-kicker">Your public presence</p>
+        <h1 className="page-title mt-3 text-4xl font-extrabold text-white">Profile & portfolio</h1>
+        <p className="mt-3 max-w-2xl leading-7 text-slate-400">
           Help clients and freelancers understand who you are before starting a project.
         </p>
       </div>
 
-      {error && <div className="rounded-xl border border-rose-800 bg-rose-900/30 p-4 text-sm text-rose-200">{error}</div>}
-      {success && <div className="rounded-xl border border-emerald-800 bg-emerald-900/30 p-4 text-sm text-emerald-200">{success}</div>}
+      {error && <div className="rounded-2xl border border-rose-300/15 bg-rose-300/10 p-4 text-sm text-rose-100">{error}</div>}
+      {success && <div className="rounded-2xl border border-emerald-300/15 bg-emerald-300/10 p-4 text-sm text-emerald-100">{success}</div>}
 
-      <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6">
+      <form onSubmit={handleSubmit} className="surface-panel space-y-6 rounded-2xl p-6 sm:p-8">
         <div className="space-y-2">
           <label htmlFor="bio" className="text-sm font-semibold text-white">Bio</label>
           <textarea
@@ -118,7 +118,7 @@ const Profile = () => {
             maxLength={1000}
             rows={5}
             placeholder="Tell people about your experience and the work you do."
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-3 text-sm text-white outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-600/50"
+             className="w-full rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 py-3 text-sm text-white outline-none focus:border-white/30 focus:ring-2 focus:ring-white/10"
           />
           <p className="text-xs text-zinc-500">{form.bio.length}/1000</p>
         </div>
@@ -130,7 +130,7 @@ const Profile = () => {
             value={form.skills}
             onChange={(event) => updateField('skills', event.target.value)}
             placeholder="React, Node.js, UI design"
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-3 text-sm text-white outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-600/50"
+             className="w-full rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 py-3 text-sm text-white outline-none focus:border-white/30 focus:ring-2 focus:ring-white/10"
           />
           <p className="text-xs text-zinc-500">Separate skills with commas.</p>
         </div>
@@ -142,7 +142,7 @@ const Profile = () => {
               id="availability"
               value={form.availability}
               onChange={(event) => updateField('availability', event.target.value)}
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-3 text-sm text-white outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-600/50"
+               className="w-full rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 py-3 text-sm text-white outline-none focus:border-white/30 focus:ring-2 focus:ring-white/10"
             >
               <option value="available">Available</option>
               <option value="busy">Busy</option>
@@ -156,7 +156,7 @@ const Profile = () => {
               value={form.timezone}
               onChange={(event) => updateField('timezone', event.target.value)}
               placeholder="Asia/Calcutta"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 px-4 py-3 text-sm text-white outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-600/50"
+               className="w-full rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 py-3 text-sm text-white outline-none focus:border-white/30 focus:ring-2 focus:ring-white/10"
             />
           </div>
         </div>
@@ -194,21 +194,21 @@ const Profile = () => {
                 value={item.title || ''}
                 onChange={(event) => updatePortfolioItem(index, 'title', event.target.value)}
                 placeholder="Project title"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm text-white outline-none focus:border-zinc-500"
+               className="w-full rounded-lg border border-white/[0.1] bg-white/[0.045] px-3 py-2 text-sm text-white outline-none focus:border-white/30"
               />
               <textarea
                 value={item.description || ''}
                 onChange={(event) => updatePortfolioItem(index, 'description', event.target.value)}
                 placeholder="What did you build?"
                 rows={3}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm text-white outline-none focus:border-zinc-500"
+                 className="w-full rounded-lg border border-white/[0.1] bg-white/[0.045] px-3 py-2 text-sm text-white outline-none focus:border-white/30"
               />
               <input
                 value={item.url || ''}
                 onChange={(event) => updatePortfolioItem(index, 'url', event.target.value)}
                 placeholder="https://example.com"
                 type="url"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm text-white outline-none focus:border-zinc-500"
+                 className="w-full rounded-lg border border-white/[0.1] bg-white/[0.045] px-3 py-2 text-sm text-white outline-none focus:border-white/30"
               />
             </div>
           ))}
@@ -217,7 +217,7 @@ const Profile = () => {
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-xl bg-white px-4 py-3 font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
+           className="w-full rounded-xl bg-white px-4 py-3 font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Saving profile...' : 'Save profile'}
         </button>

@@ -42,16 +42,18 @@ const SavedGigs = () => {
   if (loading) return <div className="min-h-[50vh] flex items-center justify-center text-sm text-zinc-400">Loading saved gigs...</div>;
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-7">
       <div>
-        <p className="text-sm font-medium text-zinc-400">Your shortlist</p>
-        <h1 className="mt-2 text-4xl font-bold text-white">Saved Gigs</h1>
-        <p className="mt-3 text-zinc-400">Keep interesting opportunities in one place and return to them later.</p>
+        <p className="page-kicker">Your shortlist</p>
+        <h1 className="page-title mt-3 text-4xl font-extrabold text-white">Saved gigs</h1>
+        <p className="mt-3 max-w-2xl text-slate-400">Keep interesting opportunities in one place and return to them later.</p>
       </div>
-      {error && <div className="rounded-xl border border-rose-800 bg-rose-900/30 p-4 text-sm text-rose-200">{error}</div>}
+      {error && <div className="rounded-2xl border border-rose-300/15 bg-rose-300/10 p-4 text-sm text-rose-100">{error}</div>}
       {gigs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-700 p-12 text-center text-zinc-400">
-          You have not saved any gigs yet. Browse gigs to build your shortlist.
+        <div className="surface-panel rounded-2xl border-dashed p-12 text-center">
+          <p className="font-display text-lg font-bold text-white">Your shortlist is waiting.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-slate-400">You have not saved any gigs yet. Browse opportunities and keep the best ones close.</p>
+          <button type="button" onClick={() => navigate('/gigs')} className="mt-6 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200">Browse gigs</button>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">

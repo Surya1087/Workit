@@ -185,21 +185,24 @@ const GigFeed = () => {
   if (!isSignedIn) return null;
 
   return (
-    <div className="space-y-8">
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800/60 backdrop-blur-sm border border-zinc-700/50 mb-2">
+    <div className="mx-auto max-w-7xl space-y-7">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5">
           <svg className="w-4 h-4 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2h-3V3a1 1 0 00-1-1h-4a1 1 0 00-1 1v1H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4" />
           </svg>
-          <span className="text-sm text-zinc-300">Explore Opportunities</span>
+          <span className="text-xs font-semibold text-zinc-200">Explore opportunities</span>
         </div>
-        <h1 className="text-4xl md:text-5xl font-bold text-white">Browse Gigs</h1>
-        <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
+        <h1 className="page-title text-4xl font-extrabold text-white md:text-5xl">Find work worth doing.</h1>
+        <p className="max-w-2xl text-base leading-7 text-slate-400">
           Discover exciting projects that match your skills and start building your portfolio today.
         </p>
+        </div>
+        <div className="hidden rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-right lg:block"><p className="text-xs text-slate-500">Open marketplace</p><p className="mt-1 font-display text-2xl font-bold text-white">{totalCount}</p><p className="text-xs text-slate-500">opportunities to explore</p></div>
       </div>
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
+      <div className="surface-panel flex flex-col gap-4 rounded-2xl p-4 md:flex-row md:items-center md:justify-between">
         <div className="flex-1 relative">
           <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -208,7 +211,7 @@ const GigFeed = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search gigs by title or description..."
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 pl-12 pr-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-zinc-600 focus:ring-2 focus:ring-zinc-600/50"
+            className="w-full rounded-xl border border-white/[0.1] bg-white/[0.045] py-3 pl-12 pr-4 text-sm text-white outline-none placeholder:text-slate-600 focus:border-white/30 focus:bg-white/[0.06]"
           />
         </div>
         <div className="flex gap-2">
@@ -216,8 +219,8 @@ const GigFeed = () => {
             onClick={() => setShowAdvancedFilters(true)}
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
               hasActiveFilters
-                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                ? 'bg-white text-zinc-950 hover:bg-zinc-200'
+                : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]'
             }`}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -227,7 +230,7 @@ const GigFeed = () => {
           </button>
           <Link
             to="/gigs/new"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-zinc-950 px-6 py-3 text-sm font-semibold shadow-sm transition hover:bg-zinc-100"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-zinc-200"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -237,13 +240,13 @@ const GigFeed = () => {
         </div>
       </div>
 
-      <div className="flex gap-2 flex-wrap bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-3">
         <button
           onClick={() => setStatusFilter('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             statusFilter === 'all'
-              ? 'bg-white text-zinc-950'
-              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+              ? 'bg-white text-slate-950'
+              : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]'
           }`}
         >
           All ({statusCounts.all})
@@ -252,22 +255,22 @@ const GigFeed = () => {
           onClick={() => setStatusFilter('open')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             statusFilter === 'open'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+              ? 'bg-emerald-500 text-slate-950'
+              : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]'
           }`}
         >
           Open ({statusCounts.open})
         </button>
       </div>
 
-      <div className="flex items-center justify-between bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
-        <div className="text-sm text-zinc-400">
+      <div className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+        <div className="text-sm text-slate-400">
           {sortedGigs.length} {sortedGigs.length === 1 ? 'gig' : 'gigs'} available
         </div>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-800/50 px-4 py-2 text-sm text-white focus:border-zinc-600 focus:ring-2 focus:ring-zinc-600/50 outline-none"
+          className="rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 py-2 text-sm text-white outline-none focus:border-white/30"
         >
           <option value="recent">Most Recent</option>
           <option value="oldest">Oldest First</option>
