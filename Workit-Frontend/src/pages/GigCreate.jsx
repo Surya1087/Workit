@@ -5,9 +5,10 @@ import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import { useApiClient } from '../hooks/useApiClient';
 import { useAuth } from '@clerk/clerk-react';
+import { getApiErrorMessage } from '../utils/apiError';
 
 const GigCreate = () => {
-  const { client, isLoaded: apiLoaded } = useApiClient();
+  const { client } = useApiClient();
   const navigate = useNavigate();
   const { isSignedIn, isLoaded: authLoaded } = useAuth();
 
@@ -82,8 +83,7 @@ const GigCreate = () => {
       if (!id) throw new Error('Missing gig id from response');
       navigate(`/gigs/${id}`);
     } catch (err) {
-      const message = err?.response?.data?.message || err.message || 'Failed to create gig';
-      setError(message);
+      setError(getApiErrorMessage(err, 'Failed to create gig'));
     } finally {
       setLoading(false);
     }

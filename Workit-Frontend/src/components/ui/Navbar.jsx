@@ -25,6 +25,8 @@ export const Navbar = () => {
     { to: '/dashboard', label: 'Your Gigs', protected: true },
     { to: '/dashboard/bids', label: 'Your Bids', protected: true },
     { to: '/messages', label: 'Messages', protected: true },
+    { to: '/profile', label: 'Profile', protected: true },
+    { to: '/saved-gigs', label: 'Saved Gigs', protected: true },
   ];
 
   return (

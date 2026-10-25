@@ -1,11 +1,6 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
-import { useAuthUser } from '../hooks/useAuthUser';
 
 const Home = () => {
-  const { authUser } = useAuthUser();
-  const { isSignedIn } = useAuth();
-
   return (
     <div className="min-h-screen">
       {/* Hero Section */}

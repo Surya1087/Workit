@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApiClient } from '../hooks/useApiClient';
+import { getApiErrorMessage } from '../utils/apiError';
 
 const GigOwnerDashboard = () => {
   const { client } = useApiClient();
@@ -13,11 +14,7 @@ const GigOwnerDashboard = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
 
-  useEffect(() => {
-    fetchMyGigs();
-  }, [client]);
-
-  const fetchMyGigs = async () => {
+  const fetchMyGigs = useCallback(async () => {
     if (!client) return;
 
     setLoading(true);
@@ -28,12 +25,15 @@ const GigOwnerDashboard = () => {
       const list = Array.isArray(data?.data) ? data.data : [];
       setGigs(list);
     } catch (err) {
-      const message = err?.response?.data?.error || 'Failed to load your gigs';
-      setError(message);
+      setError(getApiErrorMessage(err, 'Failed to load your gigs'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [client]);
+
+  useEffect(() => {
+    queueMicrotask(() => fetchMyGigs());
+  }, [fetchMyGigs]);
 
   const handleDeleteGig = async (gigId) => {
     if (!client) return;
@@ -52,8 +52,7 @@ const GigOwnerDashboard = () => {
       // Clear success message after 3 seconds
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
-      const message = err?.response?.data?.error || 'Failed to delete gig';
-      setError(message);
+      setError(getApiErrorMessage(err, 'Failed to delete gig'));
       setTimeout(() => setError(null), 3000);
     } finally {
       setDeletingId(null);
@@ -231,8 +230,8 @@ const GigOwnerDashboard = () => {
                 className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full">
-                  <h3 className="text-lg font-bold text-white mb-2">Delete Gig?</h3>
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full" role="dialog" aria-modal="true" aria-labelledby={`delete-gig-title-${gig.id}`}>
+                  <h3 id={`delete-gig-title-${gig.id}`} className="text-lg font-bold text-white mb-2">Delete Gig?</h3>
                   <p className="text-zinc-400 mb-6">
                     Are you sure you want to delete "<span className="font-semibold">{gig.title}</span>"? This action cannot be undone.
                   </p>

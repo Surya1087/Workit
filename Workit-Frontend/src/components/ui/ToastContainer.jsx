@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Toast from './Toast';
 
 const ToastContainer = () => {
@@ -14,10 +14,14 @@ const ToastContainer = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Expose addToast globally for easy access
-  if (!window.__toastContainer) {
+  useEffect(() => {
     window.__toastContainer = { addToast };
-  }
+    return () => {
+      if (window.__toastContainer?.addToast === addToast) {
+        delete window.__toastContainer;
+      }
+    };
+  }, [addToast]);
 
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-3 max-w-sm pointer-events-none">

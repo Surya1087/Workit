@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 const AdvancedGigFilters = ({ onFilterChange, isOpen, onClose }) => {
   const [minBudget, setMinBudget] = useState('');
@@ -41,9 +41,14 @@ const AdvancedGigFilters = ({ onFilterChange, isOpen, onClose }) => {
       />
 
       {/* Modal */}
-      <div className="relative bg-zinc-900 border border-zinc-800 rounded-t-2xl md:rounded-2xl max-w-md w-full md:w-96 p-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div
+        className="relative bg-zinc-900 border border-zinc-800 rounded-t-2xl md:rounded-2xl max-w-md w-full md:w-96 p-6 max-h-[90vh] overflow-y-auto shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="advanced-filters-title"
+      >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-white">Advanced Filters</h2>
+          <h2 id="advanced-filters-title" className="text-xl font-bold text-white">Advanced Filters</h2>
           <button
             onClick={onClose}
             className="text-zinc-400 hover:text-white transition"

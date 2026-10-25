@@ -37,6 +37,13 @@ const sendMessage = async (req, res) => {
       });
     }
 
+    if (gigId && !mongoose.Types.ObjectId.isValid(gigId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid gig ID format',
+      });
+    }
+
     if (senderId.toString() === receiverId) {
       return res.status(400).json({
         success: false,
@@ -100,8 +107,10 @@ const getConversation = async (req, res) => {
   try {
     const { userId } = req.params;
     const currentUserId = req.user._id;
-    const limit = parseInt(req.query.limit) || 50;
-    const skip = parseInt(req.query.skip) || 0;
+    const requestedLimit = parseInt(req.query.limit, 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50;
+    const requestedSkip = parseInt(req.query.skip, 10);
+    const skip = Number.isFinite(requestedSkip) && requestedSkip >= 0 ? requestedSkip : 0;
 
     if (!userId) {
       return res.status(400).json({

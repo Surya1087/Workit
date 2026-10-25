@@ -1,12 +1,63 @@
 const { Gig, GIG_STATUS, Bid } = require('../models');
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const parseLimit = (value, fallback = 20) => {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(parsed, 1), 100);
+};
+
+const parseSkip = (value) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+const publicOwner = (owner) => (owner ? { id: owner._id, name: owner.name } : null);
+
 const listGigs = async (req, res) => {
   try {
-    const { status = 'open', limit = 20, skip = 0 } = req.query;
+    const {
+      status = 'open',
+      search = '',
+      minBudget,
+      maxBudget,
+      startDate,
+      endDate,
+      sort = 'recent',
+    } = req.query;
+    const limit = parseLimit(req.query.limit);
+    const skip = parseSkip(req.query.skip);
 
     const query = {};
     if (status && status !== 'all') {
       query.status = status;
+    }
+
+    if (search.trim()) {
+      const pattern = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [{ title: pattern }, { description: pattern }];
+    }
+
+    if (minBudget !== undefined || maxBudget !== undefined) {
+      query.budget = {};
+      const min = Number(minBudget);
+      const max = Number(maxBudget);
+      if (Number.isFinite(min)) query.budget.$gte = Math.max(0, min);
+      if (Number.isFinite(max)) query.budget.$lte = Math.max(0, max);
+      if (Object.keys(query.budget).length === 0) delete query.budget;
+    }
+
+    if (startDate || endDate) {
+      query.createdAt = {};
+      const start = startDate ? new Date(startDate) : null;
+      const end = endDate ? new Date(endDate) : null;
+      if (start && !Number.isNaN(start.getTime())) query.createdAt.$gte = start;
+      if (end && !Number.isNaN(end.getTime())) {
+        end.setDate(end.getDate() + 1);
+        query.createdAt.$lt = end;
+      }
+      if (Object.keys(query.createdAt).length === 0) delete query.createdAt;
     }
 
     // ✅ EXCLUDE CURRENT USER'S GIGS IF AUTHENTICATED
@@ -17,11 +68,18 @@ const listGigs = async (req, res) => {
       console.log('🔓 [listGigs] No user authenticated, returning all gigs');
     }
 
+    const sortMap = {
+      recent: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      'highest-budget': { budget: -1, createdAt: -1 },
+      'lowest-budget': { budget: 1, createdAt: -1 },
+    };
+
     const gigs = await Gig.find(query)
-      .populate('ownerId', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(Number(limit))
-      .skip(Number(skip))
+      .populate('ownerId', 'name')
+      .sort(sortMap[sort] || sortMap.recent)
+      .limit(limit)
+      .skip(skip)
       .lean();
 
     const total = await Gig.countDocuments(query);
@@ -32,12 +90,8 @@ const listGigs = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || gig.ownerId || null,
+      owner: publicOwner(gig.ownerId),
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
     }));
@@ -49,6 +103,8 @@ const listGigs = async (req, res) => {
       data: formattedGigs,
       total,
       count: formattedGigs.length,
+      limit,
+      skip,
     });
   } catch (error) {
     console.error('❌ [listGigs] Error:', error);
@@ -65,7 +121,7 @@ const getGigById = async (req, res) => {
     const { id } = req.params;
 
     const gig = await Gig.findById(id)
-      .populate('ownerId', 'name email')
+      .populate('ownerId', 'name')
       .lean();
 
     if (!gig) {
@@ -91,7 +147,7 @@ const getGigById = async (req, res) => {
     }
 
     // Check if the requesting user is the owner
-    const isOwner = req.user && gig.ownerId._id.toString() === req.user._id.toString();
+    const isOwner = req.user && gig.ownerId && gig.ownerId._id.toString() === req.user._id.toString();
 
     const data = {
       id: gig._id,
@@ -99,12 +155,8 @@ const getGigById = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: publicOwner(gig.ownerId),
       isOwner,
       highestBidder,
       createdAt: gig.createdAt,
@@ -135,7 +187,9 @@ const getGigById = async (req, res) => {
 const getMyGigs = async (req, res) => {
   try {
     const userId = req.user._id;
-    const { status, limit = 20, skip = 0 } = req.query;
+    const { status } = req.query;
+    const limit = parseLimit(req.query.limit);
+    const skip = parseSkip(req.query.skip);
 
     const query = { ownerId: userId };
     if (status && status !== 'all') {
@@ -143,7 +197,7 @@ const getMyGigs = async (req, res) => {
     }
 
     const gigs = await Gig.find(query)
-      .populate('ownerId', 'name email')
+      .populate('ownerId', 'name')
       .sort({ createdAt: -1 })
       .limit(Number(limit))
       .skip(Number(skip))
@@ -157,12 +211,8 @@ const getMyGigs = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: publicOwner(gig.ownerId),
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
     }));
@@ -226,7 +276,7 @@ const createGig = async (req, res) => {
       ownerId,
     });
 
-    await gig.populate('ownerId', 'name email');
+    await gig.populate('ownerId', 'name');
 
     const data = {
       id: gig._id,
@@ -234,12 +284,8 @@ const createGig = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: publicOwner(gig.ownerId),
       isOwner: true,
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,

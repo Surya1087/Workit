@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApiClient } from '../hooks/useApiClient';
 import { useSocket } from '../hooks/useSocket';
+import { getApiErrorMessage } from '../utils/apiError';
 
 const BidsDashboard = () => {
   const navigate = useNavigate();
@@ -26,15 +27,14 @@ const BidsDashboard = () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await client.get('/api/bids/my');
+        const response = await client.get('/bids/my');
         if (!active) return;
         const data = response?.data;
         const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
         setBids(list);
       } catch (err) {
         if (!active) return;
-        const message = err?.response?.data?.error || 'Failed to load bids';
-        setError(message);
+        setError(getApiErrorMessage(err, 'Failed to load bids'));
       } finally {
         if (active) setLoading(false);
       }
@@ -64,7 +64,7 @@ const BidsDashboard = () => {
       console.log('New bid submitted (freelancer view):', data);
       // Refresh bids list
       if (client) {
-        client.get('/api/bids/my').then((response) => {
+        client.get('/bids/my').then((response) => {
           const list = Array.isArray(response?.data?.data) ? response.data.data : [];
           setBids(list);
         });
@@ -175,7 +175,7 @@ const BidsDashboard = () => {
       setSuccessMessage('Your proposal was withdrawn and is no longer visible to the gig owner.');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err) {
-      setError(err?.response?.data?.error || 'Failed to withdraw bid');
+      setError(getApiErrorMessage(err, 'Failed to withdraw bid'));
     } finally {
       setWithdrawingId(null);
     }
@@ -359,8 +359,8 @@ const BidsDashboard = () => {
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-                    <h3 className="mb-2 text-lg font-bold text-white">Cancel proposal?</h3>
+                  <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6" role="dialog" aria-modal="true" aria-labelledby={`withdraw-bid-title-${bid.id}`}>
+                    <h3 id={`withdraw-bid-title-${bid.id}`} className="mb-2 text-lg font-bold text-white">Cancel proposal?</h3>
                     <p className="mb-6 text-sm text-zinc-400">
                       Your proposal for <span className="font-semibold text-zinc-200">{bid.gig?.title}</span> will be permanently removed. The gig owner will no longer see it.
                     </p>

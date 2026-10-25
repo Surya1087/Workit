@@ -1,11 +1,13 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import { useApiClient } from '../hooks/useApiClient';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { useAuth } from '@clerk/clerk-react';
+import { getApiErrorMessage } from '../utils/apiError';
+import MilestonesPanel from '../components/domain/MilestonesPanel';
 
 const statusColors = {
   open: 'bg-emerald-100/10 text-emerald-100 border-emerald-200/30',
@@ -20,48 +22,12 @@ const GigDetail = () => {
   const { client, isLoaded: apiLoaded } = useApiClient();
   const { authUser } = useAuthUser();
 
-  // ✅ PROTECT: Check auth on mount
-  // ✅ PROTECT: Check auth on mount
-   // ✅ PROTECT: Check auth on mount
-  useEffect(() => {
-    console.log('🔍 GigDetail mounted - authLoaded:', authLoaded, 'isSignedIn:', isSignedIn);
-    
-    if (authLoaded === true && isSignedIn === false) {
-      console.log('🚫 Not signed in, redirecting to login');
-      window.location.href = '/login'; // Redirect to login page
-      return;
-    }
-  }, [authLoaded, isSignedIn]);
-
-  // ✅ Show loading while Clerk is checking auth
-  if (!authLoaded) {
-    console.log('⏳ Waiting for Clerk to load...');
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white text-center">
-          <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ✅ Don't render if not signed in
-  if (!isSignedIn) {
-    console.log('🔒 Not signed in, returning null');
-    return null;
-  }
-
-  console.log('✅ User is signed in, rendering GigDetail');
-
   const [gig, setGig] = useState(null);
   const [gigLoading, setGigLoading] = useState(false);
   const [gigError, setGigError] = useState(null);
   const [bids, setBids] = useState([]);
   const [bidsLoading, setBidsLoading] = useState(false);
   const [bidsError, setBidsError] = useState(null);
-  const [isOwner, setIsOwner] = useState(false);
-
   const [message, setMessage] = useState('');
   const [price, setPrice] = useState('');
   const [contactName, setContactName] = useState('');
@@ -70,66 +36,20 @@ const GigDetail = () => {
   const [bidError, setBidError] = useState(null);
   const [bidLoading, setBidLoading] = useState(false);
   const [userBid, setUserBid] = useState(null);
-  const [userBidLoading, setUserBidLoading] = useState(false);
+  const [, setUserBidLoading] = useState(false);
 
-  const isAssigned = gig?.status === 'assigned';
-  const isClosed = gig?.status === 'closed';
+  const isOwner = gig?.isOwner === true;
   const canBid = gig?.status === 'open';
   const isHired = userBid?.status === 'hired';
+  const statusBadgeClass = statusColors[gig?.status] || statusColors.open;
 
-  const statusBadgeClass = useMemo(() => {
-    return statusColors[gig?.status] || statusColors.open;
-  }, [gig?.status]);
-
-  // ✅ PROTECT: Redirect if not signed in
   useEffect(() => {
-    console.log('🔒 GigDetail - authLoaded:', authLoaded, 'isSignedIn:', isSignedIn);
     if (authLoaded && !isSignedIn) {
-      console.log('🔒 GigDetail: User not signed in, redirecting to home');
-      navigate('/', { replace: true });
+      navigate('/login', { replace: true });
     }
   }, [authLoaded, isSignedIn, navigate]);
 
-  // ✅ SHOW LOADING WHILE CHECKING AUTH
-  if (!authLoaded || !apiLoaded) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white">Loading...</div>
-      </div>
-    );
-  }
-
-  // ✅ DON'T RENDER IF NOT SIGNED IN
-  if (!isSignedIn) {
-    return null;
-  }
-
-  const loadGig = async () => {
-    if (!client || !id) return;
-    setGigLoading(true);
-    setGigError(null);
-    try {
-      const response = await client.get(`/gigs/${id}`);
-      const data = response?.data;
-      const detail = data?.data || data;
-      setGig(detail);
-      const userIsOwner = detail?.isOwner === true;
-      setIsOwner(userIsOwner);
-      
-      if (userIsOwner) {
-        loadBids();
-      } else {
-        loadMyBid();
-      }
-    } catch (err) {
-      const messageText = err?.response?.data?.error || err?.response?.data?.message || 'Failed to load gig';
-      setGigError(messageText);
-    } finally {
-      setGigLoading(false);
-    }
-  };
-
-  const loadBids = async () => {
+  const loadBids = useCallback(async () => {
     if (!client || !id) return;
     setBidsLoading(true);
     setBidsError(null);
@@ -139,14 +59,13 @@ const GigDetail = () => {
       const list = data?.data || data || [];
       setBids(Array.isArray(list) ? list : []);
     } catch (err) {
-      const messageText = err?.response?.data?.error || err?.response?.data?.message || 'Failed to load bids';
-      setBidsError(messageText);
+      setBidsError(getApiErrorMessage(err, 'Failed to load bids'));
     } finally {
       setBidsLoading(false);
     }
-  };
+  }, [client, id]);
 
-  const loadMyBid = async () => {
+  const loadMyBid = useCallback(async () => {
     if (!client || !id || !authUser) return;
     setUserBidLoading(true);
     try {
@@ -167,11 +86,48 @@ const GigDetail = () => {
     } finally {
       setUserBidLoading(false);
     }
-  };
+  }, [client, id, authUser]);
 
   useEffect(() => {
-    loadGig();
-  }, [client, id, authUser]);
+    if (!client || !id || !authLoaded || !isSignedIn) return undefined;
+
+    let active = true;
+    const load = async () => {
+      setGigLoading(true);
+      setGigError(null);
+      try {
+        const response = await client.get(`/gigs/${id}`);
+        if (!active) return;
+        const detail = response?.data?.data || response?.data;
+        setGig(detail);
+        if (detail?.isOwner) {
+          await loadBids();
+        } else {
+          await loadMyBid();
+        }
+      } catch (err) {
+        if (!active) return;
+        setGigError(getApiErrorMessage(err, 'Failed to load gig'));
+      } finally {
+        if (active) setGigLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [authLoaded, client, id, isSignedIn, loadBids, loadMyBid]);
+
+  if (!authLoaded || !apiLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!isSignedIn) return null;
 
   const handleBidSubmit = async (e) => {
     e.preventDefault();
@@ -225,8 +181,7 @@ const GigDetail = () => {
 
       loadMyBid();
     } catch (err) {
-      const errorMessage = err?.response?.data?.error || err?.response?.data?.message || 'Failed to submit proposal';
-      setBidError(errorMessage);
+      setBidError(getApiErrorMessage(err, 'Failed to submit proposal'));
     } finally {
       setBidLoading(false);
     }
@@ -622,6 +577,11 @@ const GigDetail = () => {
               </div>
             </div>
           </div>
+          <MilestonesPanel
+            gigId={id}
+            isOwner={isOwner}
+            isParticipant={isOwner || isHired}
+          />
         </>
       ) : null}
     </div>

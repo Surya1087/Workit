@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useApiClient } from '../hooks/useApiClient';
 import { useSocket } from '../hooks/useSocket';
 import { useAuthUser } from '../hooks/useAuthUser';
@@ -8,11 +8,10 @@ const Messages = () => {
   const { client, isLoaded } = useApiClient();
   const socket = useSocket();
   const { authUser } = useAuthUser();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [conversations, setConversations] = useState([]);
-  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(() => searchParams.get('user'));
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +26,7 @@ const Messages = () => {
   useEffect(() => {
     const userParam = searchParams.get('user');
     if (userParam) {
-      setSelectedUserId(userParam);
+      queueMicrotask(() => setSelectedUserId(userParam));
     }
   }, [searchParams]);
 
@@ -39,7 +38,7 @@ const Messages = () => {
     const fetchConversations = async () => {
       setLoading(true);
       try {
-        const response = await client.get('/api/messages');
+        const response = await client.get('/messages');
         if (!active) return;
         const data = Array.isArray(response?.data?.data) ? response?.data?.data : [];
         setConversations(data);
@@ -49,7 +48,7 @@ const Messages = () => {
         console.log('📨 Messages - URL param:', userParam, 'Conversations:', data.length);
         if (userParam) {
           console.log('📨 Setting selectedUserId from URL:', userParam);
-          setSelectedUserId(userParam);
+          queueMicrotask(() => setSelectedUserId(userParam));
         } else if (data.length > 0 && !selectedUserId) {
           setSelectedUserId(data[0].userId);
         }
@@ -64,7 +63,7 @@ const Messages = () => {
     return () => {
       active = false;
     };
-  }, [client, searchParams]);
+  }, [client, searchParams, selectedUserId]);
 
   // Fetch messages when conversation changes
   useEffect(() => {
@@ -73,7 +72,7 @@ const Messages = () => {
     let active = true;
     const fetchMessages = async () => {
       try {
-        const response = await client.get(`/api/messages/${selectedUserId}`);
+        const response = await client.get(`/messages/${selectedUserId}`);
         if (!active) return;
         const data = Array.isArray(response?.data?.data) ? response?.data?.data : [];
         setMessages(data);
@@ -82,10 +81,10 @@ const Messages = () => {
         const convo = conversations.find((c) => c.userId === selectedUserId);
         if (convo) {
           setSelectedUserInfo(convo);
-        } else if (!selectedUserInfo) {
+        } else {
           // If no conversation exists but user is selected from URL, fetch user info
           try {
-            const userResponse = await client.get(`/api/users/${selectedUserId}`);
+            const userResponse = await client.get(`/users/${selectedUserId}`);
             if (userResponse?.data?.data) {
               setSelectedUserInfo({
                 userId: selectedUserId,
@@ -153,7 +152,7 @@ const Messages = () => {
     setMessageText('');
 
     try {
-      const response = await client.post('/api/messages', {
+      const response = await client.post('/messages', {
         receiverId: selectedUserId,
         content: tempMessage,
       });
@@ -192,7 +191,7 @@ const Messages = () => {
 
     setDeletingConvoId(userId);
     try {
-      await client.delete(`/api/messages/${userId}`);
+      await client.delete(`/messages/${userId}`);
       
       // Remove conversation from list
       setConversations((prev) => prev.filter((c) => c.userId !== userId));
@@ -222,7 +221,7 @@ const Messages = () => {
 
     setDeletingMessageId(messageId);
     try {
-      await client.delete(`/api/messages/${selectedUserId}/${messageId}`);
+      await client.delete(`/messages/${selectedUserId}/${messageId}`);
       
       // Remove message from list
       setMessages((prev) => prev.filter((msg) => msg._id !== messageId));
@@ -259,6 +258,14 @@ const Messages = () => {
     return (
       <div className="min-h-[50vh] flex items-center justify-center">
         <p className="text-sm font-medium text-zinc-600">Loading...</p>
+      </div>
+    );
+  }
+
+  if (loading && conversations.length === 0) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center">
+        <p className="text-sm font-medium text-zinc-400">Loading conversations...</p>
       </div>
     );
   }
@@ -347,8 +354,8 @@ const Messages = () => {
                   {/* Delete Confirmation Dialog */}
                   {deleteConvoConfirm === convo.userId && (
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full">
-                        <h3 className="text-lg font-bold text-white mb-2">Delete Conversation?</h3>
+                      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-sm w-full" role="dialog" aria-modal="true" aria-labelledby={`delete-conversation-title-${convo.userId}`}>
+                        <h3 id={`delete-conversation-title-${convo.userId}`} className="text-lg font-bold text-white mb-2">Delete Conversation?</h3>
                         <p className="text-zinc-400 mb-6">
                           Are you sure you want to delete all messages with <span className="font-semibold">{convo.userName}</span>? This cannot be undone.
                         </p>

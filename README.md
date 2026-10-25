@@ -12,11 +12,14 @@ Workit-Backend : https://github.com/Surya1087/Workit/tree/main/Workit-Backend
 ✨ Platform Features : 
 - User Authentication — Secure login/signup powered by Clerk
 - Browse & Search Gigs — Discover open freelance opportunities
+- Advanced Filters & Pagination — Filter gigs by budget, date, status, and sorting
 - Post New Gigs — Clients can create and publish gig listings
 - Submit & Manage Bids — Freelancers bid on relevant gigs
 - Hire Freelancers — Atomic, race-condition-safe hiring flow
 - Real-time Notifications — Instant "You Got Hired!" alerts via Socket.io
 - Notification History — Persistent log stored in localStorage
+- Profiles & Portfolios — Share skills, bio, availability, and work samples
+- Saved Gigs — Save opportunities to a server-backed shortlist
 - Responsive Design — Works seamlessly on desktop and mobile
 
 * Frontend :
@@ -81,7 +84,7 @@ src/
 *  Environment Variables
 
 ```env
-VITE_API_BASE_URL=http://localhost:5000      # Backend API URL
+ VITE_API_BASE_URL=http://localhost:5000/api  # Backend API base URL
 VITE_CLERK_PUBLISHABLE_KEY=pk_test_...       # Clerk publishable key
 ```
 
@@ -113,7 +116,7 @@ A Node.js/Express REST API with atomic hiring logic and real-time Socket.io noti
  MongoDB + Mongoose : Database & ODM 
  Socket.io : Real-time event notifications 
  Clerk : Authentication & identity 
- JWT + HttpOnly Cookies : Secure session handling 
+ Clerk Bearer Tokens : Secure session handling
 
 * Project Structure
 
@@ -180,7 +183,8 @@ CLIENT_URL=http://localhost:5173                 # Frontend URL (CORS)
 * Gigs
 
 Method : Endpoint : Description : Auth ->
- GET : `/api/gigs` : List all open gigs (supports `?search=`) : ❌ 
+  GET : `/api/gigs` : List gigs with search, filters, sorting, and pagination : ❌
+  GET : `/api/gigs/my` : List the current user's gigs : ✅
  POST : `/api/gigs` : Create a new gig : ✅ 
  GET : `/api/gigs/:id` : Get details of a specific gig : ❌ 
 
@@ -189,7 +193,21 @@ Method : Endpoint : Description : Auth ->
 Method : Endpoint : Description : Auth ->
 POST : `/api/bids` : Submit a bid on a gig : ✅ 
 GET : `/api/bids/:gigId` : Get all bids for a gig (owner only) : ✅ 
-PATCH : `/api/bids/:bidId/hire` : Hire a freelancer (uses transactions) : ✅ 
+ PATCH : `/api/bids/:bidId/hire` : Hire a freelancer (uses transactions) : ✅
+
+* Messages
+
+  GET : `/api/messages` : List conversations : ✅
+  GET : `/api/messages/:userId` : Get a conversation : ✅
+  POST : `/api/messages` : Send a message : ✅
+
+* Profiles and saved gigs
+
+  GET : `/api/users/me/profile` : Get the current user's profile : ✅
+  PATCH : `/api/users/me/profile` : Update the current user's profile : ✅
+  GET : `/api/saved-gigs` : List saved gigs : ✅
+  POST : `/api/saved-gigs/:gigId` : Save a gig : ✅
+  DELETE : `/api/saved-gigs/:gigId` : Remove a saved gig : ✅
 
 * Notable Implementations
 
@@ -211,5 +229,3 @@ When a freelancer is hired, the server immediately emits a Socket.io event to th
  Command : Description ->
  `npm run dev` : Start server with hot reload (nodemon) 
  `npm start` : Start server in production mode 
-
-

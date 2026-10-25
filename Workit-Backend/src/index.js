@@ -45,9 +45,25 @@ const startServer = async () => {
       });
     });
 
+    const shutdown = async (signal) => {
+      console.log(`${signal} received, shutting down gracefully`);
+      server.close(async () => {
+        try {
+          const mongoose = require('mongoose');
+          await mongoose.connection.close();
+        } finally {
+          process.exit(0);
+        }
+      });
+    };
+
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
+
     return server;
   } catch (error) {
     console.error('Failed to start server:', error);
+    process.exitCode = 1;
   }
 };
 

@@ -5,11 +5,12 @@ import { useAuth } from '@clerk/clerk-react';
 import { useAuthUser } from '../hooks/useAuthUser';
 import GigCard from '../components/domain/GigCard';
 import AdvancedGigFilters from '../components/domain/AdvancedGigFilters';
+import { getApiErrorMessage } from '../utils/apiError';
 
 const GigFeed = () => {
   const navigate = useNavigate();
-  const { isSignedIn, isLoaded: authLoaded, user } = useAuth();
-  const { client, isLoaded: apiLoaded } = useApiClient();
+  const { isSignedIn, isLoaded: authLoaded } = useAuth();
+  const { client } = useApiClient();
   const { authUser } = useAuthUser();
 
   const [allGigs, setAllGigs] = useState([]);
@@ -18,6 +19,9 @@ const GigFeed = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
+  const [totalCount, setTotalCount] = useState(0);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState({
     minBudget: '',
@@ -31,36 +35,45 @@ const GigFeed = () => {
   });
 
   useEffect(() => {
+    if (!client) return undefined;
+    let active = true;
+    const loadSavedGigs = async () => {
+      try {
+        const response = await client.get('/saved-gigs');
+        if (!active) return;
+        const ids = Array.isArray(response?.data?.data) ? response.data.data.map((gig) => gig.id) : [];
+        setSavedGigs(ids);
+        localStorage.setItem('savedGigs', JSON.stringify(ids));
+      } catch {
+        // Local storage remains a safe fallback if the saved-gigs endpoint is unavailable.
+      }
+    };
+    loadSavedGigs();
+    return () => {
+      active = false;
+    };
+  }, [client]);
+
+  useEffect(() => {
     if (authLoaded === true && isSignedIn === false) {
       window.location.href = '/login';
       return;
     }
   }, [authLoaded, isSignedIn]);
 
-  if (!authLoaded) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white text-center">
-          <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isSignedIn) {
-    return null;
-  }
-
   const query = useMemo(() => {
     const params = {};
     if (search.trim()) params.search = search.trim();
+    if (statusFilter !== 'all') params.status = statusFilter;
     if (advancedFilters.minBudget) params.minBudget = advancedFilters.minBudget;
     if (advancedFilters.maxBudget) params.maxBudget = advancedFilters.maxBudget;
     if (advancedFilters.startDate) params.startDate = advancedFilters.startDate;
     if (advancedFilters.endDate) params.endDate = advancedFilters.endDate;
+    if (sortBy) params.sort = sortBy;
+    params.limit = pageSize;
+    params.skip = (page - 1) * pageSize;
     return params;
-  }, [search, advancedFilters]);
+  }, [search, statusFilter, advancedFilters, sortBy, page]);
 
   useEffect(() => {
     if (!client) return;
@@ -75,10 +88,10 @@ const GigFeed = () => {
         const data = response?.data;
         const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
         setAllGigs(list);
+        setTotalCount(Number(data?.total) || list.length);
       } catch (err) {
         if (!active) return;
-        const message = err?.response?.data?.message || 'Failed to load gigs';
-        setError(message);
+        setError(getApiErrorMessage(err, 'Failed to load gigs'));
       } finally {
         if (active) setLoading(false);
       }
@@ -127,14 +140,25 @@ const GigFeed = () => {
     return sorted;
   }, [gigs, sortBy]);
 
-  const toggleSaveGig = (gigId) => {
-    setSavedGigs((prev) => {
-      const updated = prev.includes(gigId)
-        ? prev.filter((id) => id !== gigId)
-        : [...prev, gigId];
-      localStorage.setItem('savedGigs', JSON.stringify(updated));
-      return updated;
-    });
+  const toggleSaveGig = async (gigId) => {
+    const wasSaved = savedGigs.includes(gigId);
+    const updated = wasSaved
+      ? savedGigs.filter((id) => id !== gigId)
+      : [...savedGigs, gigId];
+    setSavedGigs(updated);
+    localStorage.setItem('savedGigs', JSON.stringify(updated));
+
+    try {
+      if (wasSaved) {
+        await client.delete(`/saved-gigs/${gigId}`);
+      } else {
+        await client.post(`/saved-gigs/${gigId}`);
+      }
+    } catch (saveError) {
+      setSavedGigs(savedGigs);
+      localStorage.setItem('savedGigs', JSON.stringify(savedGigs));
+      setError(getApiErrorMessage(saveError, 'Unable to update saved gigs'));
+    }
   };
 
   const statusCounts = useMemo(() => {
@@ -146,6 +170,19 @@ const GigFeed = () => {
 
   const hasActiveFilters = search || advancedFilters.minBudget || advancedFilters.maxBudget || 
                           advancedFilters.startDate || advancedFilters.endDate;
+
+  if (!authLoaded) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-white text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isSignedIn) return null;
 
   return (
     <div className="space-y-8">
@@ -281,7 +318,7 @@ const GigFeed = () => {
           {sortedGigs.map((gig) => {
             const id = gig._id || gig.id;
             const owner = gig.owner || {};
-            const ownerName = owner.name || owner.email || 'Anonymous';
+            const ownerName = owner.name || 'Anonymous';
             const ownerInitial = ownerName.charAt(0).toUpperCase();
             const isSaved = savedGigs.includes(id);
             
@@ -299,6 +336,7 @@ const GigFeed = () => {
                 />
                 <button
                   onClick={() => toggleSaveGig(id)}
+                  aria-label={isSaved ? 'Remove gig from saved gigs' : 'Save gig'}
                   className={`absolute top-4 right-4 p-2 rounded-lg transition ${
                     isSaved
                       ? 'bg-yellow-600 text-yellow-100'
@@ -313,6 +351,30 @@ const GigFeed = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!loading && !error && totalCount > pageSize && (
+        <div className="flex items-center justify-between rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            disabled={page === 1}
+            className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="text-sm text-zinc-400">
+            Page {page} of {Math.ceil(totalCount / pageSize)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => Math.min(Math.ceil(totalCount / pageSize), current + 1))}
+            disabled={page >= Math.ceil(totalCount / pageSize)}
+            className="rounded-lg bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+          </button>
         </div>
       )}
 

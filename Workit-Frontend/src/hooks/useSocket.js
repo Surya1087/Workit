@@ -1,126 +1,117 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@clerk/clerk-react';
 import { useDispatch } from 'react-redux';
 import { io } from 'socket.io-client';
 import { addNotification } from '../store/notificationsSlice';
 import { env } from '../config/env';
 import { useAuthUser } from './useAuthUser';
 
+let sharedSocket = null;
+let sharedUserId = null;
+let connectionPromise = null;
+
+const notifyBrowser = (title, body, tag) => {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, tag });
+  }
+};
+
+const installListeners = (socket, dispatch) => {
+  socket.on('bid:received', (data) => {
+    const message = `${data.freelancerName} bid $${data.bidPrice} on "${data.gigTitle}"`;
+    dispatch(addNotification({
+      type: 'bid_received',
+      title: 'New Bid Received! 💰',
+      message,
+      gigId: data.gigId,
+      bidId: data.bidId,
+    }));
+    window.__toastContainer?.addToast({
+      type: 'bid',
+      title: 'New Bid Received! 💰',
+      message,
+      duration: 6000,
+    });
+    notifyBrowser('New Bid Received! 💰', message, `bid-${data.bidId}`);
+  });
+
+  socket.on('bid:hired', (data) => {
+    const message = `You have been hired for "${data.gigTitle}"`;
+    dispatch(addNotification({
+      type: 'bid_hired',
+      title: 'You Got Hired! 🎉',
+      message,
+      gigId: data.gigId,
+      bidId: data.bidId,
+    }));
+    window.__toastContainer?.addToast({
+      type: 'hired',
+      title: 'You Got Hired! 🎉',
+      message,
+      duration: 6000,
+    });
+    notifyBrowser('You Got Hired! 🎉', message, `hired-${data.bidId}`);
+  });
+};
+
 export const useSocket = () => {
   const dispatch = useDispatch();
+  const { getToken } = useAuth();
   const { authUser } = useAuthUser();
-  const socketRef = useRef(null);
+  const [socket, setSocket] = useState(sharedSocket);
+  const userId = authUser?.id;
 
   useEffect(() => {
-    if (!authUser) {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-      return;
+    let cancelled = false;
+
+    if (!userId) {
+      if (sharedSocket) sharedSocket.disconnect();
+      sharedSocket = null;
+      sharedUserId = null;
+      connectionPromise = null;
+      queueMicrotask(() => setSocket(null));
+      return undefined;
     }
 
-    const socketUrl = env.apiBaseUrl?.replace(/\/api$/, '') || 'http://localhost:3001';
-    const socket = io(socketUrl, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 5,
-    });
-
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      console.log('Socket connected:', socket.id);
-      if (authUser?.id) {
-        console.log('Registering socket with MongoDB user ID:', authUser.id);
-        socket.emit('register', authUser.id);
-      } else {
-        console.warn('Cannot register socket: authUser.id not available');
+    const connect = async () => {
+      if (sharedSocket && sharedUserId === userId) {
+        if (!cancelled) setSocket(sharedSocket);
+        return;
       }
-    });
 
-    socket.on('disconnect', () => {
-      console.log('Socket disconnected');
-    });
+      if (!connectionPromise) {
+        connectionPromise = (async () => {
+          const token = await getToken();
+          const socketUrl = env.apiBaseUrl?.replace(/\/api\/?$/, '') || 'http://localhost:3001';
+          const nextSocket = io(socketUrl, {
+            auth: { token },
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionDelay: 1000,
+            reconnectionAttempts: 5,
+          });
 
-    socket.on('connect_error', (error) => {
-      console.error('Socket connection error:', error);
-    });
-
-    // Event: New bid received (for gig owners)
-    socket.on('bid:received', (data) => {
-      console.log('Received bid:received notification:', data);
-      
-      dispatch(
-        addNotification({
-          type: 'bid_received',
-          title: 'New Bid Received! 💰',
-          message: `${data.freelancerName} bid $${data.bidPrice} on "${data.gigTitle}"`,
-          gigId: data.gigId,
-          bidId: data.bidId,
-        })
-      );
-
-      // Show toast notification
-      if (window.__toastContainer) {
-        window.__toastContainer.addToast({
-          type: 'bid',
-          title: 'New Bid Received! 💰',
-          message: `${data.freelancerName} bid $${data.bidPrice} on "${data.gigTitle}"`,
-          duration: 6000,
+          sharedSocket = nextSocket;
+          sharedUserId = userId;
+          installListeners(nextSocket, dispatch);
+          return nextSocket;
+        })().finally(() => {
+          connectionPromise = null;
         });
       }
 
-      // Browser notification
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('New Bid Received! 💰', {
-          body: `${data.freelancerName} bid $${data.bidPrice} on "${data.gigTitle}"`,
-          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%23fff"/><text x="50" y="70" font-size="60" font-weight="bold" text-anchor="middle" fill="%2309090b">GF</text></svg>',
-          tag: `bid-${data.bidId}`,
-        });
-      }
-    });
+      const connectedSocket = await connectionPromise;
+      if (!cancelled) setSocket(connectedSocket);
+    };
 
-    // Event: Bid hired (for freelancers)
-    socket.on('bid:hired', (data) => {
-      console.log('Received bid:hired notification:', data);
-      
-      dispatch(
-        addNotification({
-          type: 'bid_hired',
-          title: 'You Got Hired! 🎉',
-          message: `You have been hired for "${data.gigTitle}"`,
-          gigId: data.gigId,
-          bidId: data.bidId,
-        })
-      );
-
-      // Show toast notification
-      if (window.__toastContainer) {
-        window.__toastContainer.addToast({
-          type: 'hired',
-          title: 'You Got Hired! 🎉',
-          message: `You have been hired for "${data.gigTitle}"`,
-          duration: 6000,
-        });
-      }
-
-      // Browser notification
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('You Got Hired! 🎉', {
-          body: `You have been hired for "${data.gigTitle}"`,
-          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%23fff"/><text x="50" y="70" font-size="60" font-weight="bold" text-anchor="middle" fill="%2309090b">GF</text></svg>',
-          tag: `hired-${data.bidId}`,
-        });
-      }
+    connect().catch((error) => {
+      if (!cancelled) console.error('Socket connection error:', error);
     });
 
     return () => {
-      if (socket) {
-        socket.disconnect();
-      }
+      cancelled = true;
     };
-  }, [authUser, dispatch]);
+  }, [dispatch, getToken, userId]);
 
-  return socketRef.current;
+  return socket;
 };

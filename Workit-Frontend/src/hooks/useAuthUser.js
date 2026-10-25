@@ -15,7 +15,7 @@ export const useAuthUser = () => {
       if (!client || !user) return;
       
       try {
-        const response = await client.get('/api/auth/me');
+        const response = await client.get('/auth/me');
         if (response.data?.data?.id) {
           setMongoId(response.data.data.id);
         }

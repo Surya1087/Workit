@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useApiClient } from '../hooks/useApiClient';
-import '../styles/ChatModal.css';
 
 export const ChatModal = ({ gigId, receiverId, receiverName, onClose }) => {
   const { client } = useApiClient();
@@ -8,27 +7,30 @@ export const ChatModal = ({ gigId, receiverId, receiverName, onClose }) => {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchMessages();
-  }, [gigId, receiverId]);
-
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
+    if (!client || !receiverId) return;
     try {
-      const res = await client.get(`/api/messages/conversation/${receiverId}?gigId=${gigId}`);
+      const res = await client.get(`/messages/${receiverId}`, {
+        params: gigId ? { gigId } : undefined,
+      });
       setMessages(res.data.data || []);
     } catch (error) {
       console.error('Error fetching messages:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [client, gigId, receiverId]);
+
+  useEffect(() => {
+    queueMicrotask(() => fetchMessages());
+  }, [fetchMessages]);
 
   const sendMessage = async (e) => {
     e.preventDefault();
     if (!newMessage.trim()) return;
 
     try {
-      await client.post('/api/messages', {
+      await client.post('/messages', {
         receiverId,
         gigId,
         content: newMessage,
