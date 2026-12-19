@@ -96,7 +96,7 @@ export const NotificationBell = ({ onOpen }) => {
       {/* Bell Button */}
       <button
         onClick={handleToggle}
-        className="relative p-2 text-muted hover:text-white transition-colors rounded-full hover:bg-zinc-800"
+        className="relative grid size-11 place-items-center text-muted hover:text-white transition-colors rounded-full hover:bg-zinc-800"
         aria-expanded={isOpen}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
       >

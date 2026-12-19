@@ -25,6 +25,7 @@ const messageSchema = new mongoose.Schema(
       trim: true,
       maxlength: 5000,
     },
+    hiddenFor: { type: [mongoose.Schema.Types.ObjectId], default: undefined, select: false },
     read: {
       type: Boolean,
       default: false,

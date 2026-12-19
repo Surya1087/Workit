@@ -1,4 +1,4 @@
-import { CircleAlert, CheckCircle2, Inbox, LoaderCircle, X } from 'lucide-react';
+import { CircleAlert, CheckCircle2, LoaderCircle, X } from 'lucide-react';
 import Button from './Button';
 
 export function Loading({ children }) {
@@ -20,7 +20,18 @@ export function Notice({ children, success, retry, dismiss }) {
 export function Empty({ title, children, action }) {
   return (
     <div className="grid justify-items-center text-center gap-3 py-10 px-3">
-      <Inbox className="text-muted" size={30} />
+      <svg width="112" height="76" viewBox="0 0 112 76" fill="none" aria-hidden="true" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+        <ellipse cx="56" cy="68" rx="36" ry="4" fill="#1a1c2b" />
+        <g transform="rotate(-12 48 38)" stroke="#777fca">
+          <rect x="26" y="11" width="44" height="49" rx="7" fill="#252843" />
+          <path d="M36 23h22M36 31h15" />
+        </g>
+        <g transform="rotate(8 64 42)" stroke="currentColor" className="text-brand">
+          <rect x="42" y="21" width="44" height="43" rx="7" fill="#303457" />
+          <path d="M52 34h23M52 42h16M52 50h9" />
+        </g>
+        <path d="m87 12 4-6m2 13 7-2M16 44h-6m8 6-4 4" stroke="#97ebdc" />
+      </svg>
       <h3>{title}</h3>
       <p className="text-muted max-w-md">{children}</p>
       {action}

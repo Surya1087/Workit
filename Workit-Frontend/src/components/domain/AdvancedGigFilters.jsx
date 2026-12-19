@@ -59,10 +59,10 @@ const AdvancedGigFilters = ({ onFilterChange, initial, onClose }) => {
         <fieldset className="grid sm:grid-cols-2 gap-3 min-w-0">
           <legend className="mb-2">Date posted (UTC)</legend>
           <label className="hint">From
-            <Input type="date" aria-label="Posted on or after" value={startDate} onChange={event => setStartDate(event.target.value)} />
+            <Input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} />
           </label>
           <label className="hint">To
-            <Input type="date" aria-label="Posted on or before" value={endDate} onChange={event => setEndDate(event.target.value)} />
+            <Input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} />
           </label>
         </fieldset>
         {error && <Notice>{error}</Notice>}

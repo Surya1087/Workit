@@ -12,7 +12,7 @@ export const keys = {
 };
 
 export function invalidateGig(cache, id) {
-  return Promise.all([keys.listings, keys.gig(id), keys.bids].map(queryKey =>
+  return Promise.all([keys.listings, keys.gig(id), keys.bids, ['overview']].map(queryKey =>
     cache.invalidateQueries({ queryKey })
   ));
 }

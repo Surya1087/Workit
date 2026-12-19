@@ -28,6 +28,14 @@ const gigSchema = new mongoose.Schema(
       min: [1, 'Budget must be at least 1'],
       max: [1000000, 'Budget cannot exceed 1,000,000'],
     },
+    category: { type: String, trim: true, maxlength: 60 },
+    timeline: { type: String, trim: true, maxlength: 100 },
+    experience: { type: String, enum: ['Entry level', 'Intermediate', 'Expert'] },
+    deliverables: { type: String, trim: true, maxlength: 1000 },
+    skills: { type: [String], default: undefined, validate: {
+      validator: items => items.length <= 10 && items.every(item => item.length && item.length <= 50),
+      message: 'Add up to 10 skills of 50 characters each',
+    } },
     ownerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

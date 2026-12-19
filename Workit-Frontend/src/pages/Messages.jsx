@@ -1,7 +1,9 @@
-import { useState, useSyncExternalStore } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useDraft } from '../hooks/useDraft';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useSocket } from '../hooks/useSocket';
 import { useApiClient } from '../hooks/useApiClient';
 import { keys } from '../services/queries';
 import Dialog from '../components/ui/Dialog';
@@ -19,6 +21,20 @@ function subscribe(listener) {
 }
 
 export default function Messages() {
+  const socket = useSocket();
+  const [interrupted, setInterrupted] = useState(() => socket?.disconnected && !socket?.active);
+  useEffect(() => {
+    const offline = () => setInterrupted(true);
+    const online = () => setInterrupted(false);
+    socket?.on('disconnect', offline);
+    socket?.on('connect_error', offline);
+    socket?.on('connect', online);
+    return () => {
+      socket?.off('disconnect', offline);
+      socket?.off('connect_error', offline);
+      socket?.off('connect', online);
+    };
+  }, [socket]);
   const mobile = useSyncExternalStore(subscribe, () => compact.matches);
   const { client } = useApiClient();
   const cache = useQueryClient();
@@ -29,9 +45,15 @@ export default function Messages() {
   if (!mobile && !selected && conversations.length) setSelected(conversations[0].userId);
   const selectedUserId = searchParams.get('user') || (mobile ? null : selected);
   const thread = useThread(selectedUserId);
-  const [drafts, setDrafts] = useState({});
+  const [draft, saveDraft] = useDraft('message:' + selectedUserId);
+  const projectId = draft.gigId || searchParams.get('gig') || thread.messages?.at(-1)?.gigId;
+  const project = useQuery({
+    queryKey: keys.gig(projectId),
+    enabled: Boolean(selectedUserId && projectId && /^[a-z0-9_-]+$/i.test(projectId)),
+    queryFn: async ({ signal }) => (await client.get('/gigs/' + projectId, { signal })).data.data,
+  });
   function updateDraft(id, draft) {
-    setDrafts(previous => ({ ...previous, [id]: draft }));
+    saveDraft(draft?.messageText ? draft : null, 'message:' + id);
   }
   const [deletingConvoId, setDeletingConvoId] = useState(null);
   const [deleteConvoConfirm, setDeleteConvoConfirm] = useState(null);
@@ -43,7 +65,7 @@ export default function Messages() {
   const handleDeleteConversation = async (userId, userName) => {
     setDeletingConvoId(userId);
     try {
-      await client.delete(`/messages/${userId}`);
+      await client.patch(`/messages/${userId}/hide`);
       cache.setQueryData(keys.conversations, rows => rows?.filter(row => row.userId !== userId));
       cache.removeQueries({ queryKey: keys.thread(userId) });
       updateDraft(userId, undefined);
@@ -51,7 +73,8 @@ export default function Messages() {
         setSearchParams({}, { replace: true });
         setSelected(null);
       }
-      setSuccessMessage(`Conversation with ${userName} deleted`);
+      cache.invalidateQueries({ queryKey: keys.conversations });
+      setSuccessMessage(`Conversation with ${userName} removed from your inbox`);
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch {
       setDeleteError('Could not delete the conversation. Try deleting it again.');
@@ -63,10 +86,11 @@ export default function Messages() {
 
   return (
     <div className="space-y-4">
-      <h1>Messages</h1>
+      <h1 className={inThread ? 'sr-only' : undefined}>Messages</h1>
+      {interrupted && <Notice retry={() => socket?.connect()}>Live updates paused. Reconnect to see new messages.</Notice>}
       {successMessage && <Notice success dismiss={() => setSuccessMessage(null)}>{successMessage}</Notice>}
       {deleteError && <Notice dismiss={() => setDeleteError(null)}>{deleteError}</Notice>}
-      <div className="panel chat grid grid-rows-1 overflow-hidden">
+      <div className={'panel chat grid grid-rows-1 overflow-hidden' + (inThread ? ' mobile-thread' : '')}>
         {!inThread && <ConversationList conversations={conversations} selectedUserId={selectedUserId}
           loading={inbox.isPending} listError={inbox.isError} retry={inbox.refetch} setDeleteConvoConfirm={setDeleteConvoConfirm} />}
         {(!mobile || inThread) && <section className="min-w-0 flex flex-col overflow-hidden bg-canvas" aria-label="Conversation">
@@ -74,7 +98,7 @@ export default function Messages() {
             {mobile && <Button variant="ghost" size="icon" className="shrink-0" aria-label="Back to conversations" onClick={() => setSearchParams({}, { replace: true })}><ArrowLeft size={20} /></Button>}
             {thread.info && <div className="min-w-0">
               <h2 className="text-base truncate">{thread.info.userName}</h2>
-              <p className="hint truncate">{thread.info.userEmail}</p>
+              {project.data && <Link className="inline-link block truncate text-sm" to={'/gigs/' + projectId}>{project.data.title}</Link>}
             </div>}
           </div>
           {thread.error ? (
@@ -83,14 +107,14 @@ export default function Messages() {
             !thread.info || !thread.messages ? <Loading>Loading conversation…</Loading> :
             <>
               <MessageHistory key={selectedUserId} id={selectedUserId} messages={thread.messages} nextCursor={thread.nextCursor} setDeleteError={setDeleteError} />
-              <Composer info={thread.info} draft={drafts[selectedUserId]} updateDraft={updateDraft} />
+              <Composer info={thread.info} draft={draft} gigId={project.data?.id} updateDraft={updateDraft} />
             </>}
         </section>}
       </div>
       {target && <Dialog label="Delete conversation" onDismiss={() => setDeleteConvoConfirm(null)}>
-        <Confirm title="Delete conversation?" label="Delete" busy={deletingConvoId === target.userId} onCancel={() => setDeleteConvoConfirm(null)}
+        <Confirm title="Delete conversation for you?" label="Delete for me" busy={deletingConvoId === target.userId} onCancel={() => setDeleteConvoConfirm(null)}
           onConfirm={() => handleDeleteConversation(target.userId, target.userName)}>
-          This permanently removes all messages with {target.userName} for both participants.
+          Existing messages will disappear from your inbox only. {target.userName} will keep their copy. New messages will still arrive.
         </Confirm>
       </Dialog>}
     </div>

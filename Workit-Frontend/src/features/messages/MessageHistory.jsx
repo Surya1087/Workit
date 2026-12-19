@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { MessageCircle, Trash2 } from 'lucide-react';
 import { useAuthUser } from '../../hooks/useAuthUser';
 import { useApiClient } from '../../hooks/useApiClient';
 import { keys } from '../../services/queries';
@@ -71,15 +71,18 @@ function MessageHistory({ id, messages, nextCursor, setDeleteError }) {
           {older.isPending ? 'Loading…' : older.isError ? 'Retry' : 'Load older messages'}
         </Button>
       </div>}
-      {!nextCursor && !messages.length && <p className="text-muted text-center">Send a message to start the conversation.</p>}
+      {!nextCursor && !messages.length && <div className="grid justify-items-center gap-3 text-center py-10">
+        <MessageCircle aria-hidden="true" size={40} className="text-brand" strokeWidth={1.5} />
+        <p className="text-muted max-w-60">Send a message to start the conversation.</p>
+      </div>}
       {messages.map(msg => {
         const sender = msg.senderId?._id || msg.senderId?.id || msg.senderId;
         const own = String(sender) === String(authUser.id);
         return (
           <div data-message key={msg._id} className={`flex items-end gap-1 group ${own ? 'flex-row-reverse' : ''}`}>
-            <div className={`min-w-0 max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 ${own ? 'bg-[#29477b] rounded-br-sm' : 'bg-panel rounded-bl-sm'}`}>
+            <div className={`min-w-0 max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 ${own ? 'bg-[#303760] rounded-br-sm' : 'bg-panel rounded-bl-sm'}`}>
               <p className="whitespace-pre-wrap">{msg.content}</p>
-              <p className="mt-1 text-xs text-slate-300">{formatTime(msg.createdAt)}</p>
+              <p className="mt-1 text-xs text-slate-300">{formatTime(msg.createdAt)}{own && (msg.read ? ' · Read' : ' · Sent')}</p>
             </div>
             {own && <Button variant="ghost" size="icon" aria-label="Delete message" disabled={deletingMessageId === msg._id}
               className="text-rose-300 lg:opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => handleDeleteMessage(msg._id)}>

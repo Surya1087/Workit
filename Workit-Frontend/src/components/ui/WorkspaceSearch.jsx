@@ -12,7 +12,7 @@ export default function WorkspaceSearch({ links }) {
     label.toLowerCase().includes(term.trim().toLowerCase()));
   const close = () => { setOpen(false); setTerm(''); };
   return <>
-    <Button variant="ghost" size="icon" aria-label="Search workspace" onClick={() => setOpen(true)}>
+    <Button variant="ghost" size="icon" aria-label="Search workspace" title="Find a workspace page" onClick={() => setOpen(true)}>
       <Search size={19} />
     </Button>
     {open && <Dialog label="Search workspace" onDismiss={close}>
@@ -24,10 +24,10 @@ export default function WorkspaceSearch({ links }) {
         }
       }}>
         <div className="actions justify-between mb-3">
-          <label htmlFor="workspace">Search workspace</label>
+          <label htmlFor="workspace">Find a workspace page</label>
           <Button variant="ghost" size="icon" aria-label="Close search" onClick={close}><X size={18} /></Button>
         </div>
-        <input id="workspace" className="field mb-2" autoFocus value={term} onChange={event => setTerm(event.target.value)} />
+        <input id="workspace" placeholder="Try Messages or Your bids" className="field mb-2" autoFocus value={term} onChange={event => setTerm(event.target.value)} />
         {matches.map(([to, label]) => <Link className="nav-link" key={to} to={to} onClick={close}>{label}</Link>)}
         {!matches.length && <p className="hint" role="status">No matching pages.</p>}
       </form>

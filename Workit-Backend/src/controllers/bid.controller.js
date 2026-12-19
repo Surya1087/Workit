@@ -1,6 +1,15 @@
 const { Bid, Gig, BID_STATUS, GIG_STATUS } = require('../models');
 const { emitToUser } = require('../utils');
 
+// Only copy fields the freelancer agreed to share at submission time.
+function profilePreview(user) {
+  return {
+    bio: user.bio,
+    skills: user.skills,
+    portfolio: (user.portfolio || []).map(({ title, description, url }) => ({ title, description, url })),
+  };
+}
+
 const createBid = async (req, res) => {
   try {
     const { gigId, message, price, contactName, contactEmail, contactPhone } = req.body;
@@ -62,10 +71,11 @@ const createBid = async (req, res) => {
       contactName: contactName?.trim() || '',
       contactEmail: contactEmail?.trim() || '',
       contactPhone: contactPhone?.trim() || '',
+      profilePreview: req.body.shareProfile === true ? profilePreview(req.user) : undefined,
       status: BID_STATUS.PENDING,
     });
 
-    await bid.populate('freelancerId', 'name email');
+    await bid.populate('freelancerId', 'name');
 
     // Emit socket event to gig owner
     const gigOwnerId = gig.ownerId.toString();
@@ -86,13 +96,13 @@ const createBid = async (req, res) => {
         freelancer: {
           id: bid.freelancerId._id,
           name: bid.freelancerId.name,
-          email: bid.freelancerId.email,
         },
         message: bid.message,
         price: bid.price,
         contactName: bid.contactName,
         contactEmail: bid.contactEmail,
         contactPhone: bid.contactPhone,
+        shareProfile: Boolean(bid.profilePreview),
         status: bid.status,
         createdAt: bid.createdAt,
         updatedAt: bid.updatedAt,
@@ -146,7 +156,7 @@ const getBidsForGig = async (req, res) => {
     }
 
     const bids = await Bid.find({ gigId })
-      .populate('freelancerId', 'name email')
+      .populate('freelancerId', 'name')
       .sort({ createdAt: -1 })
       .lean();
 
@@ -156,13 +166,13 @@ const getBidsForGig = async (req, res) => {
       freelancer: {
         id: bid.freelancerId._id,
         name: bid.freelancerId.name,
-        email: bid.freelancerId.email,
       },
       message: bid.message,
       price: bid.price,
       contactName: bid.contactName,
       contactEmail: bid.contactEmail,
       contactPhone: bid.contactPhone,
+      profilePreview: bid.profilePreview,
       status: bid.status,
       createdAt: bid.createdAt,
       updatedAt: bid.updatedAt,
@@ -196,7 +206,7 @@ const getMyBid = async (req, res) => {
     const freelancerId = req.user._id;
 
     const bid = await Bid.findOne({ gigId, freelancerId })
-      .populate('freelancerId', 'name email')
+      .populate('freelancerId', 'name')
       .lean();
 
     if (!bid) {
@@ -214,13 +224,13 @@ const getMyBid = async (req, res) => {
         freelancer: {
           id: bid.freelancerId._id,
           name: bid.freelancerId.name,
-          email: bid.freelancerId.email,
         },
         message: bid.message,
         price: bid.price,
         contactName: bid.contactName,
         contactEmail: bid.contactEmail,
         contactPhone: bid.contactPhone,
+        shareProfile: Boolean(bid.profilePreview),
         status: bid.status,
         createdAt: bid.createdAt,
         updatedAt: bid.updatedAt,
@@ -300,8 +310,11 @@ const updateBid = async (req, res) => {
       bid[field] = req.body[field].trim();
     }
 
+    if (req.body.shareProfile !== undefined) {
+      bid.profilePreview = req.body.shareProfile === true ? profilePreview(req.user) : undefined;
+    }
     await bid.save();
-    await bid.populate('freelancerId', 'name email');
+    await bid.populate('freelancerId', 'name');
 
     return res.status(200).json({
       success: true,
@@ -311,13 +324,13 @@ const updateBid = async (req, res) => {
         freelancer: {
           id: bid.freelancerId._id,
           name: bid.freelancerId.name,
-          email: bid.freelancerId.email,
         },
         message: bid.message,
         price: bid.price,
         contactName: bid.contactName,
         contactEmail: bid.contactEmail,
         contactPhone: bid.contactPhone,
+        shareProfile: Boolean(bid.profilePreview),
         status: bid.status,
         createdAt: bid.createdAt,
         updatedAt: bid.updatedAt,

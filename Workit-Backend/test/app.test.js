@@ -28,3 +28,8 @@ test('unknown API routes return a JSON 404 response', async () => {
   assert.equal(response.body.success, false);
   assert.equal(response.body.error, 'Endpoint not found');
 });
+
+test('the dashboard overview requires authentication', async () => {
+  const response = await request(app).get('/api/gigs/overview');
+  assert.equal(response.statusCode, 401);
+});

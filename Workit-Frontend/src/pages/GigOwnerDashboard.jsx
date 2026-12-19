@@ -6,8 +6,9 @@ import { useGigPage } from '../hooks/useGigPage';
 import Pagination from '../components/ui/Pagination';
 import Button from '../components/ui/Button';
 import DashboardHeader from '../components/ui/DashboardHeader';
+import GigSkeleton from '../components/domain/GigSkeleton';
 import GigCard from '../components/domain/GigCard';
-import { Confirm, Notice, Loading, Empty } from '../components/ui/Feedback';
+import { Confirm, Notice, Empty } from '../components/ui/Feedback';
 import { Link } from 'react-router-dom';
 import { useApiClient } from '../hooks/useApiClient';
 
@@ -56,13 +57,13 @@ const GigOwnerDashboard = () => {
         <Button as={Link} to="/gigs/new" size="sm" className="sm:hidden">Post a gig</Button>
       </div>
       {summary && <section className="panel inset mb-6 space-y-4" aria-label="Gig summary">
-        <div className="actions justify-between">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 wrap-anywhere">
           {[['Posted', summary.total], ['Open gigs', summary.open], ['Assigned', summary.assigned],
             ['Total budget', '$' + summary.budget.toLocaleString('en-US')]].map(([label, value]) =>
             <div key={label}><p className="hint">{label}</p><strong className="font-display text-xl">{value}</strong></div>)}
-          <Link className="inline-link" to="/dashboard/bids">Review your bids</Link>
+
         </div>
-        <progress className="w-full accent-brand h-2" aria-label="Assigned gigs" max={summary.total} value={summary.assigned} />
+        <progress className="w-full accent-brand h-2" aria-label="Assigned gigs" max={summary.total || 1} value={summary.assigned} />
         {results.page === 1 && <div className="actions text-sm">
           <span className="hint">Recent activity</span>
           {gigs.slice(0, 3).map(gig => <Link className="inline-link truncate max-w-full" key={gig.id} to={'/gigs/' + gig.id}>{gig.title}</Link>)}
@@ -70,7 +71,7 @@ const GigOwnerDashboard = () => {
       </section>}
       {successMessage && <Notice success dismiss={() => setSuccessMessage(null)}>{successMessage}</Notice>}
       {error && <Notice retry={results.error ? results.reload : null} dismiss={deleteError ? () => setError(null) : null}>{error}</Notice>}
-      {loading ? <Loading>Loading your gigs…</Loading> : gigs.length ? (
+      {loading ? <GigSkeleton>Loading your gigs…</GigSkeleton> : gigs.length ? (
         <div className="list mb-6">
           {gigs.map(gig => <GigCard key={gig.id} gig={gig} actions={<>
             <Button variant="secondary" size="sm" as={Link} to={`/gigs/${gig.id}`}>View bids</Button>

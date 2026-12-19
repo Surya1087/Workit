@@ -4,6 +4,8 @@ const { authenticate, optionalAuthenticate } = require('../middleware');
 
 const router = express.Router();
 
+router.get('/overview', authenticate, require('../controllers/overview.controller'));
+
 // ✅ IMPORTANT: Order matters! Specific routes BEFORE :id parameter routes
 
 // GET /api/gigs/my - Get user's own gigs (auth required) - MUST be BEFORE /:id

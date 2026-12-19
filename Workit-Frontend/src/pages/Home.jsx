@@ -1,12 +1,16 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Search, MousePointer2 } from 'lucide-react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import { useGigPage } from '../hooks/useGigPage';
 import Button from '../components/ui/Button';
-import { Empty, Loading, Notice } from '../components/ui/Feedback';
+import { Empty, Notice } from '../components/ui/Feedback';
+import GigSkeleton from '../components/domain/GigSkeleton';
 import GigCard from '../components/domain/GigCard';
-import interlock from '../assets/interlock.webp';
+import Interlock from '../components/ui/Interlock';
 
-function GigSearch() {
+function GigSearch({ gigs }) {
+  const suggestions = ['Design', 'Website', 'React', 'Writing', 'Landing page', 'Mobile', 'Logo', 'Video']
+    .filter(term => gigs.some(gig => [gig.title, gig.description].some(value =>
+      value?.toLowerCase().includes(term.toLowerCase())))).slice(0, 4);
   const navigate = useNavigate();
   function search(event) {
     event.preventDefault();
@@ -18,14 +22,14 @@ function GigSearch() {
     <form role="search" className="hero-search" onSubmit={search}>
       <Search size={21} className="shrink-0 text-muted" />
       <input name="q" type="search" maxLength={200} aria-label="Search gigs"
-        placeholder="Search by skill or project" className="flex-1 min-w-0 placeholder:text-muted" />
-      <Button type="submit">Search<span className="hidden sm:inline"> gigs</span></Button>
+        placeholder="Search gigs" className="flex-1 min-w-0 placeholder:text-muted" />
+      <Button type="submit">Search<span className="hidden lg:inline"> gigs</span></Button>
     </form>
-    <div className="suggestions">
+    {suggestions.length > 0 && <div className="suggestions">
       <span>Try</span>
-      {['Design', 'Website', 'React', 'Writing'].map(skill =>
-        <Link key={skill} to={'/gigs?q=' + skill}>{skill}</Link>)}
-    </div>
+      {suggestions.map(skill =>
+        <Link key={skill} to={'/gigs?q=' + encodeURIComponent(skill)}>{skill}</Link>)}
+    </div>}
   </>;
 }
 
@@ -35,22 +39,18 @@ export default function Home() {
     <>
       <section className="hero">
         <div className="hero-copy">
-          <h1>Find work<span>.</span><br />Hire talent<span>.</span></h1>
-          <p>Browse freelance gigs with clear budgets, or post a project and choose who you work with.</p>
-          <GigSearch />
+          <h1>Find work.<br /><span>Hire talent.</span></h1>
+          <p>Explore freelance gigs with clear budgets or post a project and choose your freelancer.</p>
+          <GigSearch gigs={gigs} />
         </div>
-        <div className="sculpture" aria-hidden="true">
-          <img src={interlock} alt="" width="1320" height="1135" fetchPriority="high" />
-          <span className="pointer designer"><MousePointer2 fill="currentColor" />Designer</span>
-          <span className="pointer developer"><MousePointer2 fill="currentColor" />Developer</span>
-        </div>
+        <Interlock />
       </section>
       <section aria-labelledby="latest" className="latest">
         <div className="actions justify-between mb-5">
           <h2 id="latest">Latest open gigs</h2>
-          <Link className="inline-link flex items-center gap-1" to="/gigs">View all gigs <ArrowUpRight size={17} /></Link>
+          <Link className="inline-link min-h-11 flex items-center gap-1" to="/gigs">View all gigs <ArrowUpRight size={17} /></Link>
         </div>
-        {loading ? <Loading>Loading gigs…</Loading> : error ? <Notice retry={reload}>{error}</Notice> :
+        {loading ? <GigSkeleton>Loading gigs…</GigSkeleton> : error ? <Notice retry={reload}>{error}</Notice> :
           gigs.length ? <div className="list">{gigs.slice(0, 3).map(gig => <GigCard key={gig.id} gig={gig} />)}</div> :
           <Empty title="No open gigs yet" action={<Button as={Link} to="/gigs/new">Post a gig</Button>}>Have a project in mind? Share a brief and budget.</Empty>}
       </section>

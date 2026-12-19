@@ -33,6 +33,14 @@ const bidSchema = new mongoose.Schema(
       min: [1, 'Price must be at least 1'],
       max: [1000000, 'Price cannot exceed 1,000,000'],
     },
+    profilePreview: {
+      type: new mongoose.Schema({
+        bio: String,
+        skills: [String],
+        portfolio: [{ _id: false, title: String, description: String, url: String }],
+      }, { _id: false }),
+      default: undefined,
+    },
     // Contact Information
     contactName: {
       type: String,

@@ -39,6 +39,7 @@ const fetchGigs = async (req, res, own) => {
       title: gig.title,
       description: gig.description,
       budget: gig.budget,
+      category: gig.category,
       status: gig.status,
       ownerId: gig.ownerId?._id || null,
       owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
@@ -72,7 +73,7 @@ const getGigById = async (req, res) => {
     const { id } = req.params;
 
     const gig = await Gig.findById(id)
-      .populate('ownerId', 'name')
+      .populate('ownerId', 'name createdAt')
       .lean();
 
     if (!gig) {
@@ -82,20 +83,10 @@ const getGigById = async (req, res) => {
       });
     }
 
-    let highestBidder = null;
-    if (gig.status === GIG_STATUS.OPEN) {
-      const lowestBid = await Bid.findOne({ gigId: id, status: 'pending' })
-        .sort({ price: 1 })
-        .populate('freelancerId', 'name')
-        .lean();
-      
-      if (lowestBid && lowestBid.freelancerId) {
-        highestBidder = {
-          name: lowestBid.freelancerId.name,
-          price: lowestBid.price,
-        };
-      }
-    }
+    const [proposalCount, clientGigCount] = await Promise.all([
+      Bid.countDocuments({ gigId: id }),
+      gig.ownerId ? Gig.countDocuments({ ownerId: gig.ownerId._id }) : null,
+    ]);
 
     // Check if the requesting user is the owner
     const isOwner = req.user && gig.ownerId && gig.ownerId._id.toString() === req.user._id.toString();
@@ -105,11 +96,18 @@ const getGigById = async (req, res) => {
       title: gig.title,
       description: gig.description,
       budget: gig.budget,
+      category: gig.category,
+      skills: gig.skills,
+      timeline: gig.timeline,
+      experience: gig.experience,
+      deliverables: gig.deliverables,
       status: gig.status,
       ownerId: gig.ownerId?._id || null,
       owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
       isOwner,
-      highestBidder,
+      proposalCount,
+      clientGigCount,
+      clientSince: gig.ownerId?.createdAt,
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
     };
@@ -173,11 +171,25 @@ const createGig = async (req, res) => {
       });
     }
 
+    const brief = {};
+    for (const key of ['category', 'timeline', 'experience', 'deliverables']) {
+      const value = req.body[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') return res.status(400).json({ success: false, error: 'Invalid ' + key });
+      if (value.trim()) brief[key] = value.trim();
+    }
+    if (req.body.skills !== undefined) {
+      if (!Array.isArray(req.body.skills) || req.body.skills.some(skill => typeof skill !== 'string')) {
+        return res.status(400).json({ success: false, error: 'Invalid skills' });
+      }
+      brief.skills = [...new Set(req.body.skills.map(skill => skill.trim()).filter(Boolean))];
+    }
     // Create gig
     const gig = await Gig.create({
       title: title.trim(),
       description: description.trim(),
       budget: Number(budget),
+      ...brief,
       ownerId,
     });
 
@@ -188,6 +200,11 @@ const createGig = async (req, res) => {
       title: gig.title,
       description: gig.description,
       budget: gig.budget,
+      category: gig.category,
+      skills: gig.skills,
+      timeline: gig.timeline,
+      experience: gig.experience,
+      deliverables: gig.deliverables,
       status: gig.status,
       ownerId: gig.ownerId?._id || null,
       owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
@@ -301,6 +318,11 @@ const closeGig = async (req, res) => {
       title: gig.title,
       description: gig.description,
       budget: gig.budget,
+      category: gig.category,
+      skills: gig.skills,
+      timeline: gig.timeline,
+      experience: gig.experience,
+      deliverables: gig.deliverables,
       status: gig.status,
       ownerId: gig.ownerId?._id || null,
       owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,

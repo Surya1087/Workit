@@ -33,6 +33,7 @@ export function useAccountSocket() {
       }
     }
     const onReceived = data => {
+      cache.invalidateQueries({ queryKey: ['overview'] });
       cache.invalidateQueries({ queryKey: keys.gig(data.gigId) });
       announce(data, 'bid_received', 'New bid received',
         `${data.freelancerName} bid $${data.bidPrice} on "${data.gigTitle}"`);
@@ -43,6 +44,9 @@ export function useAccountSocket() {
     };
     const onRejected = data => invalidateGig(cache, data.gigId);
     const onMessage = event => {
+      if (cache.getQueryState(['overview']) && window.location.pathname === '/dashboard') {
+        cache.invalidateQueries({ queryKey: keys.conversations });
+      }
       // Mounted threads handle live updates directly.
       for (const queryKey of [keys.conversations, keys.thread(event.senderId)]) {
         cache.invalidateQueries({ queryKey, type: 'inactive' });

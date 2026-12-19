@@ -6,6 +6,7 @@ import Account from './components/Account';
 import { authPath, returnPath } from './services/authPath';
 import { Navbar } from './components/ui/Navbar';
 import Home from './pages/Home';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
 const GigOwnerDashboard = lazy(() => import('./pages/GigOwnerDashboard'));
 const GigCreate = lazy(() => import('./pages/GigCreate'));
 const GigDetail = lazy(() => import('./pages/GigDetail'));
@@ -35,7 +36,8 @@ function App() {
       '/': 'Workit — Freelance Marketplace',
       '/gigs': 'Browse Gigs | Workit',
       '/gigs/new': 'Post a Gig | Workit',
-      '/dashboard': 'Your Gigs | Workit',
+      '/dashboard': 'Dashboard | Workit',
+      '/dashboard/gigs': 'Your Gigs | Workit',
       '/dashboard/bids': 'Your Bids | Workit',
       '/messages': 'Messages | Workit',
       '/profile': 'Profile | Workit',
@@ -44,7 +46,10 @@ function App() {
       '/register': 'Create Account | Workit',
     };
 
-    document.title = titles[location.pathname] || 'Workit';
+    if (!titles[location.pathname] && location.pathname.startsWith('/gigs/')) return;
+    if (location.pathname.startsWith('/login/')) document.title = 'Account access | Workit';
+    else if (location.pathname.startsWith('/register/')) document.title = titles['/register'];
+    else document.title = titles[location.pathname] || 'Workit';
   }, [location.pathname]);
 
   if (!isLoaded && !['/', '/gigs', '/login', '/register'].includes(location.pathname)) {
@@ -61,7 +66,7 @@ function App() {
   return (
     <Suspense fallback={<Loading>Loading…</Loading>}>
       <Account key={user?.id || 'guest'} userId={user?.id}>
-        <div className="min-h-screen bg-canvas">
+        <div className={user ? 'min-h-screen bg-canvas has-dock' : 'min-h-screen bg-canvas'}>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">Skip to content</a>
           {!isAuthPage && <Navbar key={location.pathname} />}
           <Suspense fallback={<Loading>Loading…</Loading>}>
@@ -80,7 +85,8 @@ function App() {
                   <Route path="/gigs/:id" element={<GigDetail key={location.pathname} />} />
                   <Route element={<ProtectedRoute />}>
                     <Route path="/gigs/new" element={<GigCreate />} />
-                    <Route path="/dashboard" element={<GigOwnerDashboard />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/dashboard/gigs" element={<GigOwnerDashboard />} />
                     <Route path="/dashboard/bids" element={<BidsDashboard />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/saved-gigs" element={<SavedGigs />} />

@@ -23,7 +23,8 @@ router.get('/', getConversations);
 // ✅ DELETE /api/messages/:userId/:messageId - Delete specific message (BEFORE /:userId GET)
 router.delete('/:userId/:messageId', deleteMessage);
 
-// ✅ DELETE /api/messages/:userId - Delete entire conversation
+// Older clients also get per-user removal. The new route cannot erase both copies on older servers.
+router.patch('/:userId/hide', deleteConversation);
 router.delete('/:userId', deleteConversation);
 
 // ✅ GET /api/messages/:userId - Get conversation with specific user (LAST!)

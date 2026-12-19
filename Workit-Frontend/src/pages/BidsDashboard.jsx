@@ -125,7 +125,7 @@ const BidsDashboard = () => {
       </div>
       {successMessage && <Notice success dismiss={() => setSuccessMessage(null)}>{successMessage}</Notice>}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="tabs max-sm:gap-x-3 max-sm:text-sm">
+        <div className="tabs max-sm:gap-x-3 max-sm:text-sm max-sm:justify-between max-sm:w-full">
           {['all', 'pending', 'hired', 'rejected'].map(status => (
             <button key={status} className="tab capitalize" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>
               {status} <span className="text-sm">{status === 'all' ? stats.total : stats[status]}</span>
@@ -147,7 +147,7 @@ const BidsDashboard = () => {
             <article key={bid.id} className="row sm:grid-cols-[minmax(0,1fr)_auto]">
               <div>
                 <div className="actions">
-                  <h3><Link className="row-link" to={`/gigs/${bid.gig.id}`}>{bid.gig.title}</Link></h3>
+                  <h2 className="text-lg"><Link className="row-link" to={`/gigs/${bid.gig.id}`}>{bid.gig.title}</Link></h2>
                   <span className="status" data-status={bid.status}>{bid.status}</span>
                 </div>
                 <p className="text-muted line-clamp-2 mt-2">{bid.message}</p>

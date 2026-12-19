@@ -1,3 +1,4 @@
+import { useDraft } from '../../hooks/useDraft';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../hooks/useApiClient';
@@ -37,7 +38,11 @@ export default function Proposal({ gig }) {
     <MilestonesPanel gigId={id} isOwner={false} isParticipant />
   </>;
   if (gig.status !== 'open') return <p className="text-muted">{query.data ? 'Your proposal was not selected.' : 'This gig is no longer accepting proposals.'}</p>;
-  if (!isSignedIn) return <Button as={Link} to={authPath('/login', `/gigs/${id}`)}>Sign in to bid</Button>;
+  if (!isSignedIn) return <section className="panel inset space-y-3">
+    <h2>Send a proposal</h2>
+    <p className="text-muted">Describe your approach and quote a price in USD. You can include your portfolio and choose which contact details to share.</p>
+    <Button as={Link} to={authPath('/login', `/gigs/${id}`)}>Sign in to bid</Button>
+  </section>;
   return <ProposalForm gig={gig} userBid={query.data} />;
 }
 
@@ -46,11 +51,13 @@ function ProposalForm({ gig, userBid }) {
   const { client } = useApiClient();
   const notify = useToast();
   const cache = useQueryClient();
-  const [message, setMessage] = useState(userBid?.message ?? '');
-  const [price, setPrice] = useState(userBid?.price?.toString() ?? '');
+  const [draft, saveDraft] = useDraft('proposal:' + id);
+  const [message, setMessage] = useState(draft.message ?? userBid?.message ?? '');
+  const [price, setPrice] = useState(draft.price ?? userBid?.price?.toString() ?? '');
   const [contactName, setContactName] = useState(userBid?.contactName ?? '');
   const [contactEmail, setContactEmail] = useState(userBid?.contactEmail ?? '');
   const [contactPhone, setContactPhone] = useState(userBid?.contactPhone ?? '');
+  const [shareProfile, setShareProfile] = useState(userBid?.shareProfile ?? false);
   const [bidError, setBidError] = useState(null);
   const [bidLoading, setBidLoading] = useState(false);
 
@@ -82,6 +89,7 @@ function ProposalForm({ gig, userBid }) {
         message: message.trim(),
         price: Number(price),
         gigId: id,
+        shareProfile,
         contactName: contactName.trim(),
         contactEmail: contactEmail.trim(),
         contactPhone: contactPhone.trim(),
@@ -89,6 +97,7 @@ function ProposalForm({ gig, userBid }) {
       const response = userBid
         ? await client.put(`/bids/${userBid.id}`, payload)
         : await client.post('/bids', payload);
+      saveDraft(null);
       cache.setQueryData(keys.proposal(id), response.data.data);
       cache.invalidateQueries({ queryKey: keys.bids });
       cache.invalidateQueries({ queryKey: keys.gig(id), exact: true });
@@ -105,7 +114,10 @@ function ProposalForm({ gig, userBid }) {
   };
 
   return (
-    <form onSubmit={handleBidSubmit} className="panel inset form-stack">
+    <form onChange={e => {
+      const { name, value } = e.target;
+      if (name === 'price' || name === 'message') saveDraft({ message, price, [name]: value });
+    }} onSubmit={handleBidSubmit} className="panel inset form-stack">
       <h2>{userBid ? 'Edit your proposal' : 'Submit your proposal'}</h2>
       <div>
         <label htmlFor="message">Proposal</label>
@@ -118,8 +130,24 @@ function ProposalForm({ gig, userBid }) {
         <Input id="price" name="price" type="number" min="1" max="1000000" required value={price} disabled={bidLoading} onChange={e => setPrice(e.target.value)} />
         {Number(price) > gig.budget && <p className="text-amber-200 text-sm mt-2">Your bid is ${(Number(price) - gig.budget).toLocaleString()} above the budget.</p>}
       </div>
+      {draft.message !== undefined && <div className="actions justify-between">
+        <p className="hint">Proposal text and price kept in this tab.</p>
+        <Button variant="ghost" onClick={() => {
+          setMessage(userBid?.message ?? ''); setPrice(userBid?.price?.toString() ?? ''); saveDraft(null);
+        }} disabled={bidLoading}>Discard draft</Button>
+      </div>}
+      <div className="border-y border-line py-4">
+        <label className="cursor-pointer" htmlFor="shareProfile">
+          <input type="checkbox" id="shareProfile" className="size-4 mr-2 align-middle accent-brand"
+            checked={shareProfile} disabled={bidLoading} onChange={e => setShareProfile(e.target.checked)} />
+          Include my profile and portfolio
+        </label>
+        <p className="hint">When you save, the client receives a copy of your current bio, skills and portfolio. Uncheck and update to remove the copy from this proposal.</p>
+        <Link className="inline-link inline-block mt-2" to="/profile" target="_blank" rel="noopener">Review my profile in a new tab</Link>
+      </div>
       <fieldset className="min-w-0 grid gap-4 sm:grid-cols-2" disabled={bidLoading}>
         <legend className="mb-4">Contact details <span className="hint font-normal">(optional)</span></legend>
+        <p className="hint sm:col-span-2">The client sees your profile name and any details you enter below. Leave email and phone blank to keep them private.</p>
         <div className="sm:col-span-2">
           <label htmlFor="contactName">Full name</label>
           <Input id="contactName" name="contactName" maxLength={100} value={contactName} onChange={e => setContactName(e.target.value)} />

@@ -60,6 +60,12 @@ const hireBid = async (req, res) => {
       });
     }
 
+    if (req.body?.expectedUpdatedAt && new Date(req.body.expectedUpdatedAt).getTime() !== bid.updatedAt.getTime()) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(409).json({ success: false, error: 'This proposal changed. Review it again before hiring.' });
+    }
+
     await Gig.findByIdAndUpdate(
       gig._id,
       {
@@ -95,12 +101,12 @@ const hireBid = async (req, res) => {
     session.endSession();
 
     const updatedGig = await Gig.findById(gig._id)
-      .populate('ownerId', 'name email')
-      .populate('hiredFreelancerId', 'name email')
+      .populate('ownerId', 'name')
+      .populate('hiredFreelancerId', 'name')
       .lean();
 
     const updatedBid = await Bid.findById(bid._id)
-      .populate('freelancerId', 'name email')
+      .populate('freelancerId', 'name')
       .lean();
 
     try {
@@ -137,14 +143,12 @@ const hireBid = async (req, res) => {
             ? {
                 id: updatedGig.ownerId._id,
                 name: updatedGig.ownerId.name,
-                email: updatedGig.ownerId.email,
               }
             : null,
           hiredFreelancer: updatedGig.hiredFreelancerId
             ? {
                 id: updatedGig.hiredFreelancerId._id,
                 name: updatedGig.hiredFreelancerId.name,
-                email: updatedGig.hiredFreelancerId.email,
               }
             : null,
         },
@@ -157,7 +161,6 @@ const hireBid = async (req, res) => {
             ? {
                 id: updatedBid.freelancerId._id,
                 name: updatedBid.freelancerId.name,
-                email: updatedBid.freelancerId.email,
               }
             : null,
         },

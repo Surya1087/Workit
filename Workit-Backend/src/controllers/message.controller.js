@@ -59,7 +59,7 @@ const sendMessage = async (req, res) => {
       content: content.trim(),
     });
 
-    await message.populate('senderId', 'name email');
+    await message.populate('senderId', 'name');
 
     // Emit real-time event to receiver
     emitToUser(receiverId, 'message:new', {
@@ -129,6 +129,7 @@ const getConversation = async (req, res) => {
     // A timestamp plus the unique ID gives a stable boundary even when
     // messages share a timestamp or the boundary message has been deleted.
     const filter = {
+      hiddenFor: { $ne: currentUserId },
       $or: [
         { senderId: currentUserId, receiverId: userId },
         { senderId: userId, receiverId: currentUserId },
@@ -147,7 +148,7 @@ const getConversation = async (req, res) => {
       ] }];
     }
     const messages = await Message.find(filter)
-      .populate('senderId', 'name email')
+      .populate('senderId', 'name')
       .sort({ createdAt: -1, _id: -1 })
       .limit(limit + 1)
       .skip(skip)
@@ -164,6 +165,7 @@ const getConversation = async (req, res) => {
       {
         senderId: userId,
         receiverId: currentUserId,
+        hiddenFor: { $ne: currentUserId },
         read: false,
       },
       { read: true }
@@ -200,6 +202,7 @@ const getConversations = async (req, res) => {
     const conversations = await Message.aggregate([
       {
         $match: {
+          hiddenFor: { $ne: userId },
           $or: [{ senderId: userId }, { receiverId: userId }],
         },
       },
@@ -245,7 +248,6 @@ const getConversations = async (req, res) => {
         $project: {
           userId: '$_id',
           userName: '$user.name',
-          userEmail: '$user.email',
           lastMessage: 1,
           lastMessageTime: 1,
           unreadCount: 1,
@@ -291,6 +293,7 @@ const markAsRead = async (req, res) => {
       {
         senderId: conversationUserId,
         receiverId: userId,
+        hiddenFor: { $ne: userId },
         read: false,
       },
       { read: true }
@@ -332,22 +335,20 @@ const deleteConversation = async (req, res) => {
       });
     }
 
-    // Delete all messages in conversation between current user and target user
-    const result = await Message.deleteMany({
+    // Hide only existing messages for this participant. Future messages start a fresh thread.
+    const result = await Message.updateMany({
       $or: [
         { senderId: currentUserId, receiverId: userId },
         { senderId: userId, receiverId: currentUserId },
       ],
-    });
-
-    console.log(`✅ Deleted ${result.deletedCount} messages in conversation with user ${userId}`);
+    }, { $addToSet: { hiddenFor: currentUserId } });
 
     return res.status(200).json({
       success: true,
-      message: 'Conversation deleted successfully',
+      message: 'Conversation removed from your inbox',
       data: {
         userId,
-        deletedCount: result.deletedCount,
+        hiddenCount: result.modifiedCount,
       },
     });
   } catch (error) {

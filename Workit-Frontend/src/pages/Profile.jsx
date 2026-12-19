@@ -104,7 +104,7 @@ const Profile = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-7">
       <div>
-        <p className="hint">Your public presence</p>
+        <p className="hint">Your freelancer profile</p>
         <h1 className="mt-2">Profile & portfolio</h1>
         <p className="mt-3 max-w-2xl leading-7 text-muted">
           Help clients and freelancers understand who you are before starting a project.
@@ -196,26 +196,32 @@ const Profile = () => {
                   Remove
                 </button>
               </div>
-              <input
-                value={item.title || ''}
-                onChange={(event) => updatePortfolioItem(index, 'title', event.target.value)}
-                aria-label="Project title" maxLength={120} placeholder="Project title"
-               className="field"
-              />
-              <textarea
-                value={item.description || ''}
-                onChange={(event) => updatePortfolioItem(index, 'description', event.target.value)}
-                aria-label="What did you build?" maxLength={500} placeholder="What did you build?"
-                rows={3}
-                 className="field"
-              />
-              <input
-                value={item.url || ''}
-                onChange={(event) => updatePortfolioItem(index, 'url', event.target.value)}
-                aria-label="Project URL" maxLength={500} placeholder="https://example.com"
-                type="url"
-                 className="field"
-              />
+              <label className="block">Project title
+                <input
+                  value={item.title || ''}
+                  onChange={(event) => updatePortfolioItem(index, 'title', event.target.value)}
+                  maxLength={120}
+                  className="field mt-1 font-normal"
+                />
+              </label>
+              <label className="block">What did you build?
+                <textarea
+                  value={item.description || ''}
+                  onChange={(event) => updatePortfolioItem(index, 'description', event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className="field mt-1 font-normal"
+                />
+              </label>
+              <label className="block">Project URL
+                <input
+                  value={item.url || ''}
+                  onChange={(event) => updatePortfolioItem(index, 'url', event.target.value)}
+                  maxLength={500} placeholder="https://example.com"
+                  type="url"
+                  className="field mt-1 font-normal"
+                />
+              </label>
             </div>
           ))}
         </div>

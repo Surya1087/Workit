@@ -4,10 +4,11 @@ import { useApiClient } from '../../hooks/useApiClient';
 import { useSocket } from '../../hooks/useSocket';
 import { keys } from '../../services/queries';
 
-export function useConversations() {
+export function useConversations(refresh = false) {
   const { client } = useApiClient();
   return useQuery({
     queryKey: keys.conversations,
+    ...(refresh && { staleTime: 0 }),
     queryFn: async ({ signal }) => (await client.get('/messages', { signal })).data.data,
   });
 }
@@ -48,7 +49,7 @@ export function useThread(id) {
     queryFn: async ({ signal }) => {
       const { data: { data: user } } = await client.get(`/users/${path}`, { signal });
       if ((user._id || user.id) !== id) throw new Error('Recipient mismatch');
-      return { userId: id, userName: user.name, userEmail: user.email };
+      return { userId: id, userName: user.name };
     },
   });
   const history = useQuery({
