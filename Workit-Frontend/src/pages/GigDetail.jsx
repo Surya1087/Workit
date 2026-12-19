@@ -6,6 +6,7 @@ import { useApiClient } from '../hooks/useApiClient';
 import { validationMessage } from '../services/validationMessage';
 import { Loading, Notice } from '../components/ui/Feedback';
 import Button from '../components/ui/Button';
+import MilestonesPanel from '../components/domain/MilestonesPanel';
 import ReceivedBids from '../features/gigs/ReceivedBids';
 import Proposal from '../features/gigs/Proposal';
 
@@ -49,8 +50,9 @@ export default function GigDetail() {
             <MessageSquare size={17} />Message owner
           </Button>}
         </aside>
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-6">
           {isOwner ? <ReceivedBids gig={gig} /> : <Proposal gig={gig} />}
+          {isOwner && gig.status === 'assigned' && <MilestonesPanel gigId={id} isOwner isParticipant />}
         </div>
       </div>
     </div>

@@ -29,7 +29,7 @@ export function useGigPage(path, options = {}) {
         params: { ...params, limit, skip: (page - 1) * limit },
         signal,
       });
-      return { gigs: data.data, total: data.total ?? data.data.length };
+      return { gigs: data.data, summary: data.summary, total: data.total ?? data.data.length };
     },
   });
 
@@ -40,6 +40,7 @@ export function useGigPage(path, options = {}) {
   }
   return {
     gigs: result.data?.gigs ?? [],
+    summary: result.data?.summary,
     total: result.data?.total ?? 0,
     error: result.error && (result.error.response?.data?.error || 'Could not load gigs.'),
     loading: pending || result.isPending,

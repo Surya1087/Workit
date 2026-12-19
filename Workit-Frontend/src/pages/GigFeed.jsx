@@ -7,18 +7,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useGigPage } from '../hooks/useGigPage';
 import Pagination from '../components/ui/Pagination';
 import { authPath } from '../services/authPath';
-import { readList, writeList } from '../services/accountStorage';
+import { useSavedGigs } from '../hooks/useSavedGigs';
 import { useUser } from '@clerk/clerk-react';
 import GigCard from '../components/domain/GigCard';
 import AdvancedGigFilters from '../components/domain/AdvancedGigFilters';
 
-const GigFeed = () => {
+const GigFeed = ({ savedPage = false }) => {
   const navigate = useNavigate();
   const { user } = useUser();
-  const savedKey = `savedGigs:${user?.id}`;
-  const [savedGigs, setSavedGigs] = useState(() => user ? readList(savedKey) : []);
+  const saved = useSavedGigs();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(savedPage ? 'saved' : 'all');
   const [sortBy, setSortBy] = useState('recent');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState({
@@ -30,15 +29,14 @@ const GigFeed = () => {
   const savedOnly = statusFilter === 'saved';
   const results = useGigPage('/gigs', {
     search: search.trim(), status: savedOnly ? 'all' : statusFilter, sort: sortBy, ...advancedFilters,
-    ...(savedOnly && { ids: savedGigs.join(',') }),
+    ...(savedOnly && { ids: saved.ids.join(',') }),
   });
   const { gigs, total, error, loading } = results;
+  const waiting = loading || (savedOnly && saved.loading);
 
   const toggleSaveGig = (id) => {
     if (!user) return navigate(authPath('/login', '/gigs'));
-    const next = savedGigs.includes(id) ? savedGigs.filter(item => item !== id) : [...savedGigs, id];
-    setSavedGigs(next);
-    writeList(savedKey, next);
+    saved.toggle(id);
   };
 
   const filterCount = Object.values(advancedFilters).filter(Boolean).length;
@@ -51,7 +49,7 @@ const GigFeed = () => {
   return (
     <>
       <div className='actions justify-between mb-6'>
-        <h1>Browse gigs</h1>
+        <h1>{savedPage ? 'Saved gigs' : 'Browse gigs'}</h1>
         <Button as={Link} to='/gigs/new' size='sm' className={user ? 'sm:hidden' : ''}><Plus size={16} />Post a gig</Button>
       </div>
       <div className='grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
@@ -72,20 +70,23 @@ const GigFeed = () => {
       </div>
       <div className='actions justify-between mt-4'>
         <div className='tabs'>
-          {(user ? ['all', 'open', 'saved'] : ['all', 'open']).map(status => <button key={status} className='tab capitalize' aria-pressed={statusFilter === status}
+          {savedPage ? <Link to="/gigs" className="inline-link">Browse gigs</Link> :
+          (user ? ['all', 'open', 'saved'] : ['all', 'open']).map(status => <button key={status} className='tab capitalize' aria-pressed={statusFilter === status}
             onClick={() => setStatusFilter(status)}>{status[0].toUpperCase() + status.slice(1)}</button>)}
         </div>
         <div className='actions hint'>
           {(filterCount > 0 || search) && <button className='inline-link' onClick={clearFilters}>Clear filters</button>}
-          {!loading && !error && <span role='status'>{total} {total === 1 ? 'gig' : 'gigs'}</span>}
+          {!waiting && !error && <span role='status'>{total} {total === 1 ? 'gig' : 'gigs'}</span>}
         </div>
       </div>
-      {loading ? <Loading>Searching gigs…</Loading> : error ? <Notice retry={results.reload}>{error}</Notice> :
+      {saved.failed && <Notice>Could not update saved gigs. Try the bookmark again.</Notice>}
+      {saved.error && <Notice retry={() => saved.retry()}>Could not load saved gigs.</Notice>}
+      {savedOnly && saved.error ? null : waiting ? <Loading>Searching gigs…</Loading> : error ? <Notice retry={results.reload}>{error}</Notice> :
         gigs.length ? <div className='list mb-6'>{gigs.map(gig => (
-          <GigCard key={gig.id} gig={gig} saved={savedGigs.includes(gig.id)} onSave={toggleSaveGig} />
+          <GigCard key={gig.id} gig={gig} saved={saved.ids.includes(gig.id)} saveDisabled={saved.busy || saved.error} onSave={toggleSaveGig} />
         ))}</div> : savedOnly && !filterCount && !search ? (
-          <Empty title="No saved gigs" action={<Button variant="secondary" onClick={() => setStatusFilter('all')}>Browse gigs</Button>}>
-            Use the bookmark beside a gig to find it here on this device.
+          <Empty title="No saved gigs" action={<Button variant="secondary" onClick={() => savedPage ? navigate('/gigs') : setStatusFilter('all')}>Browse gigs</Button>}>
+            Use the bookmark beside a gig to find it here.
           </Empty>
         ) : <Empty title='No gigs found' action={<Button variant='secondary' onClick={clearFilters}>Clear filters</Button>}>Try a shorter search or a wider budget range.</Empty>}
       <Pagination {...results} />

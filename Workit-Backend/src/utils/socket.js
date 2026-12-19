@@ -1,6 +1,6 @@
 let io = null;
-const { verifyToken } = require('@clerk/express');
 const User = require('../models/User');
+const { verifyToken } = require('@clerk/express');
 
 /**
  * Initialize socket.io with the HTTP server
@@ -18,22 +18,36 @@ const initSocket = (httpServer) => {
     },
   });
 
-  // Resolve the room from the verified session, never from a client-supplied user ID.
   io.use(async (socket, next) => {
     try {
-      const { sub } = await verifyToken(socket.handshake.auth.token, {
+      const token = socket.handshake.auth?.token;
+      if (!token) return next(new Error('Authentication required'));
+
+      const verifiedToken = await verifyToken(token, {
         secretKey: process.env.CLERK_SECRET_KEY,
       });
-      if (!sub) throw new Error();
-      const user = await User.findOne({ clerkUserId: sub });
-      if (!user) throw new Error();
-      socket.data.userId = String(user._id);
-      next();
-    } catch {
-      next(new Error('Sign in to connect'));
+      const clerkUserId = verifiedToken?.sub;
+      if (!clerkUserId) return next(new Error('Invalid authentication token'));
+
+      const user = await User.findOne({ clerkUserId }).select('_id');
+      if (!user) return next(new Error('User not found'));
+
+      socket.userId = user._id.toString();
+      return next();
+    } catch (error) {
+      console.error('Socket authentication failed:', error.message);
+      return next(new Error('Socket authentication failed'));
     }
   });
-  io.on('connection', socket => socket.join('user:' + socket.data.userId));
+
+  io.on('connection', (socket) => {
+    socket.join(`user:${socket.userId}`);
+    console.log(`Socket connected for user ${socket.userId}`);
+
+    socket.on('disconnect', () => {
+      console.log(`Socket disconnected for user ${socket.userId}`);
+    });
+  });
 
   return io;
 };
@@ -46,7 +60,8 @@ const emitToUser = (userId, event, data) => {
     return;
   }
 
-  io.to('user:' + userId).emit(event, data);
+  io.to(`user:${userId}`).emit(event, data);
+  console.log(`Emitted ${event} to user ${userId}`);
 };
 
 /**

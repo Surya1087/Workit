@@ -14,13 +14,25 @@ const fetchGigs = async (req, res, own) => {
 
   try {
     const gigs = await Gig.find(query)
-      .populate('ownerId', 'name email')
+      .populate('ownerId', 'name')
       .sort(sort)
       .limit(limit)
       .skip(skip)
       .lean();
 
-    const total = await Gig.countDocuments(query);
+    // Owner statistics cover every matching gig, including later pages.
+    const [summary] = own ? await Gig.aggregate([
+      { $match: query },
+      { $group: {
+        _id: null,
+        total: { $sum: 1 },
+        open: { $sum: { $cond: [{ $eq: ['$status', 'open'] }, 1, 0] } },
+        assigned: { $sum: { $cond: [{ $eq: ['$status', 'assigned'] }, 1, 0] } },
+        budget: { $sum: '$budget' },
+      } },
+      { $project: { _id: 0 } },
+    ]) : [];
+    const total = own ? summary?.total ?? 0 : await Gig.countDocuments(query);
 
     const formattedGigs = gigs.map((gig) => ({
       id: gig._id,
@@ -28,12 +40,8 @@ const fetchGigs = async (req, res, own) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        ...(req.user && { email: gig.ownerId.email }),
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
     }));
@@ -44,7 +52,10 @@ const fetchGigs = async (req, res, own) => {
       success: true,
       data: formattedGigs,
       total,
+      summary,
       count: formattedGigs.length,
+      limit,
+      skip,
     });
   } catch (error) {
     console.error('❌ [listGigs] Error:', error);
@@ -61,7 +72,7 @@ const getGigById = async (req, res) => {
     const { id } = req.params;
 
     const gig = await Gig.findById(id)
-      .populate('ownerId', 'name email')
+      .populate('ownerId', 'name')
       .lean();
 
     if (!gig) {
@@ -87,7 +98,7 @@ const getGigById = async (req, res) => {
     }
 
     // Check if the requesting user is the owner
-    const isOwner = req.user && gig.ownerId._id.toString() === req.user._id.toString();
+    const isOwner = req.user && gig.ownerId && gig.ownerId._id.toString() === req.user._id.toString();
 
     const data = {
       id: gig._id,
@@ -95,12 +106,8 @@ const getGigById = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        ...(req.user && { email: gig.ownerId.email }),
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
       isOwner,
       highestBidder,
       createdAt: gig.createdAt,
@@ -174,7 +181,7 @@ const createGig = async (req, res) => {
       ownerId,
     });
 
-    await gig.populate('ownerId', 'name email');
+    await gig.populate('ownerId', 'name');
 
     const data = {
       id: gig._id,
@@ -182,12 +189,8 @@ const createGig = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
       isOwner: true,
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
@@ -291,7 +294,7 @@ const closeGig = async (req, res) => {
 
     gig.status = GIG_STATUS.CLOSED;
     await gig.save();
-    await gig.populate('ownerId', 'name email');
+    await gig.populate('ownerId', 'name');
 
     const data = {
       id: gig._id,
@@ -299,12 +302,8 @@ const closeGig = async (req, res) => {
       description: gig.description,
       budget: gig.budget,
       status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
+      ownerId: gig.ownerId?._id || null,
+      owner: gig.ownerId ? { id: gig.ownerId._id, name: gig.ownerId.name } : null,
       isOwner: true,
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,

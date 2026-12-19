@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const mongoose = require('mongoose');
+const rateLimit = require('express-rate-limit');
 const routes = require('./routes');
 
 const createApp = () => {
@@ -9,31 +11,25 @@ const createApp = () => {
 
   app.use(helmet());
 
- const allowedOrigins = [
-  'https://workit-neon.vercel.app',  // ADD THIS
-  'https://gigflow-frontend-rust.vercel.app',
-  'https://trygigflow.vercel.app',
-  'http://localhost:5173'
-];
+  const allowedOrigins = [
+    'https://workit-neon.vercel.app',
+    'https://gigflow-frontend-rust.vercel.app',
+    'https://trygigflow.vercel.app',
+    'http://localhost:5173',
+  ];
 
-  app.use(
-    cors({
-      origin: function (origin, callback) {
-        // allow requests with no origin (like Postman)
-        if (!origin) return callback(null, true);
+  const corsOptions = {
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+  };
 
-        if (allowedOrigins.includes(origin)) {
-          return callback(null, origin); // ✅ only ONE origin returned
-        } else {
-          return callback(new Error('Not allowed by CORS'));
-        }
-      },
-      credentials: true,
-    })
-  );
+  app.use(cors(corsOptions));
 
   // To handle preflight properly
-  app.options('*', cors());
+  app.options('*', cors(corsOptions));
 
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
@@ -41,6 +37,17 @@ const createApp = () => {
 
   app.use(express.json({ limit: '10kb' }));
   app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+      success: false,
+      error: 'Too many requests. Please try again later.',
+    },
+  });
 
   app.get('/health', (req, res) => {
     res.status(200).json({
@@ -50,7 +57,16 @@ const createApp = () => {
     });
   });
 
-  app.use('/api', routes);
+  app.get('/health/ready', (req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    return res.status(ready ? 200 : 503).json({
+      success: ready,
+      database: ready ? 'connected' : 'disconnected',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.use('/api', apiLimiter, routes);
 
   app.use((req, res) => {
     res.status(404).json({

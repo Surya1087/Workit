@@ -120,6 +120,7 @@ test('hiring requires confirmation and refreshes the gig and received bids', asy
   const { page, button } = await open(t, '/gigs/1', {
     'GET /gigs/1': ok => ok({ ...gig, isOwner: true, status: hires ? 'assigned' : 'open' }),
     'GET /bids/1': ok => ok([{ ...proposal, status: hires ? 'hired' : 'pending' }]),
+    'GET /gigs/1/milestones': ok => ok([]),
     'PATCH /bids/b/hire': ok => { hires++; return ok(null); },
   });
   await button('Hire').click();
@@ -253,4 +254,62 @@ test('older messages preserve scroll, retry a failed page and keep live arrivals
   await log.getByText('Message 0', { exact: true }).waitFor();
   assert.deepEqual(await rows.allTextContents(), [...messages.map(m => m.content), 'Live reply']);
   assert.equal(await older.count(), 0);
+});
+
+test('saved gigs survive reload and can be removed from the saved page', async t => {
+  let saved = false;
+  const { page, button } = await open(t, '/gigs', {
+    'GET /saved-gigs': ok => ok(saved ? [gig] : []),
+    'GET /gigs': (ok, fail, body, query) => ok(query.get('ids') === '' ? [] : [gig]),
+    'POST /saved-gigs/1': ok => { saved = true; return ok({ gigId: '1' }); },
+    'DELETE /saved-gigs/1': ok => { saved = false; return ok({ removed: true }); },
+  });
+  await button('Save gig: Studio website').click();
+  await page.locator('button[aria-pressed=true][aria-label^="Save gig"]').waitFor();
+  await page.getByRole('link', { name: 'Saved gigs' }).click();
+  await page.getByRole('heading', { name: 'Saved gigs' }).waitFor();
+  await page.reload();
+  await button('Save gig: Studio website').click();
+  await page.getByText('No saved gigs').waitFor();
+  assert.equal(saved, false);
+});
+
+test('workspace search opens the editable profile and saves a portfolio', async t => {
+  let profile = {};
+  const { page, button } = await open(t, '/', {
+    'GET /gigs': ok => ok([]),
+    'GET /users/me/profile': ok => ok(profile),
+    'PATCH /users/me/profile': (ok, fail, body) => { profile = body; return ok(body); },
+  });
+  await button('Search workspace').click();
+  await page.fill('#workspace', 'Profile');
+  await page.press('#workspace', 'Enter');
+  await page.fill('#bio', 'Product designer');
+  await page.fill('#skills', 'Design, React');
+  await button('Add item').click();
+  await page.getByLabel('Project title').fill('Studio');
+  await button('Save profile').click();
+  await page.getByText('Profile saved successfully.').waitFor();
+  await page.reload();
+  assert.equal(await page.inputValue('#bio'), 'Product designer');
+  assert.deepEqual(profile.skills, ['Design', 'React']);
+  assert.equal(await page.getByLabel('Project title').inputValue(), 'Studio');
+});
+
+test('the hired freelancer can revise and submit a milestone', async t => {
+  let milestone = { _id: 'm', title: 'First draft', amount: 100, status: 'changes_requested' };
+  const { page, button } = await open(t, '/gigs/1', {
+    'GET /gigs/1': ok => ok({ ...gig, status: 'assigned' }),
+    'GET /bids/my/1': ok => ok({ ...proposal, status: 'hired' }),
+    'GET /gigs/1/milestones': ok => ok([milestone]),
+    'PATCH /milestones/m': (ok, fail, body) => {
+      milestone = { ...milestone, ...body };
+      return ok(milestone);
+    },
+  });
+  await button('Start').click();
+  await button('Submit for review').click();
+  await page.getByText('Submitted', { exact: true }).waitFor();
+  assert.equal(milestone.status, 'submitted');
+  assert.equal(await button('Approve').count(), 0);
 });

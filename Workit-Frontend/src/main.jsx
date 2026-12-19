@@ -11,7 +11,7 @@ const root = createRoot(document.getElementById('root'));
 
 root.render(
   <StrictMode>
-    <ClerkProvider 
+    <ClerkProvider
       appearance={{
         variables: {
           colorBackground: '#181c22', colorText: '#f4f6f8', colorTextSecondary: '#abb4c0',

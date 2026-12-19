@@ -9,6 +9,7 @@ import { useAuth } from '@clerk/clerk-react';
 import { keys } from '../../services/queries';
 import { authPath } from '../../services/authPath';
 import { Loading, Notice } from '../../components/ui/Feedback';
+import MilestonesPanel from '../../components/domain/MilestonesPanel';
 import Input from '../../components/ui/Input';
 import Textarea from '../../components/ui/Textarea';
 
@@ -31,7 +32,10 @@ export default function Proposal({ gig }) {
 
   if (isSignedIn && query.isPending) return <Loading>Loading proposal…</Loading>;
   if (query.isError) return <Notice retry={() => query.refetch()}>Could not load your proposal.</Notice>;
-  if (query.data?.status === 'hired') return <Notice success>You’ve been hired. Message the owner to agree on next steps.</Notice>;
+  if (query.data?.status === 'hired') return <>
+    <Notice success>You’ve been hired. Message the owner to agree on next steps.</Notice>
+    <MilestonesPanel gigId={id} isOwner={false} isParticipant />
+  </>;
   if (gig.status !== 'open') return <p className="text-muted">{query.data ? 'Your proposal was not selected.' : 'This gig is no longer accepting proposals.'}</p>;
   if (!isSignedIn) return <Button as={Link} to={authPath('/login', `/gigs/${id}`)}>Sign in to bid</Button>;
   return <ProposalForm gig={gig} userBid={query.data} />;

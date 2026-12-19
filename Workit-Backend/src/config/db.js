@@ -8,14 +8,11 @@ const connectDB = async () => {
   try {
     const mongoUri = process.env.MONGODB_URI;
 
-    console.log('DEBUG: Attempting to connect to MongoDB...');
-    console.log('DEBUG: MONGODB_URI:', mongoUri ? '✓ Set' : '✗ NOT SET');
+    console.log('Attempting to connect to MongoDB...');
     
     if (!mongoUri) {
       throw new Error('MONGODB_URI environment variable is not defined');
     }
-
-    console.log('DEBUG: Connection string starts with:', mongoUri.substring(0, 30) + '...');
 
     const conn = await mongoose.connect(mongoUri, {
       maxPoolSize: 10,
@@ -34,16 +31,10 @@ const connectDB = async () => {
       console.warn('MongoDB disconnected');
     });
 
-    // Graceful shutdown
-    process.on('SIGINT', async () => {
-      await mongoose.connection.close();
-      console.log('MongoDB connection closed due to app termination');
-    });
-
     return conn;
   } catch (error) {
     console.error('Failed to connect to MongoDB:', error.message);
-    console.error('Full error:', error);
+    throw error;
   }
 };
 

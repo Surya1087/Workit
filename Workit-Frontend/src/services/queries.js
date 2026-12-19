@@ -5,6 +5,7 @@ export const keys = {
   received: id => ['gig', id, 'received'],
   proposal: id => ['gig', id, 'proposal'],
   bids: ['bids'],
+  saved: ['saved-gigs'],
   conversations: ['conversations'],
   thread: id => ['thread', id],
   recipient: id => ['recipient', id],

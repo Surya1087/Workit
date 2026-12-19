@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Bookmark } from 'lucide-react';
 import Button from '../ui/Button';
 
-export default function GigCard({ gig, saved, onSave, actions }) {
+export default function GigCard({ gig, saved, saveDisabled, onSave, actions }) {
   const id = gig.id || gig._id;
   const name = gig.owner?.name || 'Anonymous';
   const date = new Date(gig.createdAt);
@@ -24,7 +24,7 @@ export default function GigCard({ gig, saved, onSave, actions }) {
         </div>
       </div>
       <div className="money hidden sm:block sm:pt-0.5">${gig.budget.toLocaleString('en-US')}</div>
-      {onSave && <Button variant="ghost" size="icon" aria-pressed={saved} aria-label={`Save gig: ${gig.title}`}
+      {onSave && <Button variant="ghost" size="icon" disabled={saveDisabled} aria-pressed={saved} aria-label={`Save gig: ${gig.title}`}
         onClick={() => onSave(id)} className="relative -mr-2 -mt-2 max-sm:col-start-2 max-sm:row-start-1">
         <Bookmark size={21} className={saved ? 'text-brand fill-current' : ''} />
       </Button>}
