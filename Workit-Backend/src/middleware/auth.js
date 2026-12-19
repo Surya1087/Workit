@@ -1,6 +1,15 @@
 const { clerkClient } = require('@clerk/express');
 const User = require('../models/User');
 
+const provision = require('./provision');
+
+async function resolveUser(id) {
+  const existing = await User.findOne({ clerkUserId: id });
+  if (existing) return existing;
+  const profile = await clerkClient.users.getUser(id);
+  return provision(User, profile);
+}
+
 const authenticate = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -45,52 +54,8 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    // Find user in MongoDB
-    let user = await User.findOne({ clerkUserId });
-
-    if (!user) {
-      let clerkUser;
-      try {
-        clerkUser = await clerkClient.users.getUser(clerkUserId);
-      } catch (clerkError) {
-        console.error('Failed to fetch user from Clerk:', clerkError.message);
-        return res.status(401).json({
-          success: false,
-          error: 'Failed to fetch user data',
-        });
-      }
-
-      // Extract email and name from Clerk user object
-      const email = clerkUser.emailAddresses?.[0]?.emailAddress;
-      const name = 
-        clerkUser.fullName ||
-        `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() ||
-        clerkUser.username ||
-        'User';
-
-      if (!email) {
-        return res.status(401).json({
-          success: false,
-          error: 'Email not found in Clerk user data',
-        });
-      }
-
-      // Create user in MongoDB
-      try {
-        user = await User.create({
-          clerkUserId,
-          email,
-          name,
-        });
-        console.log('User created successfully:', user._id);
-      } catch (createError) {
-        console.error('User creation failed:', createError);
-        return res.status(401).json({
-          success: false,
-          error: 'Failed to create user',
-        });
-      }
-    }
+    const user = await resolveUser(clerkUserId);
+    if (!user) return res.status(401).json({ success: false, error: 'Account verification required' });
 
     // Attach user document to request
     req.user = user;
@@ -98,7 +63,7 @@ const authenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error('Authentication error:', error);
+    console.error('Authentication error:', error.code || error.name);
     return res.status(401).json({
       success: false,
       error: 'Authentication failed',
@@ -152,38 +117,7 @@ const optionalAuthenticate = async (req, res, next) => {
       return next();
     }
 
-    // Find user in MongoDB
-    console.log('🔍 [optionalAuth] Looking for user in MongoDB with clerkUserId:', clerkUserId);
-    let user = await User.findOne({ clerkUserId });
-
-    if (!user) {
-      console.log('👤 [optionalAuth] User not found in MongoDB, fetching from Clerk...');
-      // Fetch user data from Clerk API
-      try {
-        const clerkUser = await clerkClient.users.getUser(clerkUserId);
-        
-        const email = clerkUser.emailAddresses?.[0]?.emailAddress;
-        const name = 
-          clerkUser.fullName ||
-          `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() ||
-          clerkUser.username ||
-          'User';
-
-        if (email) {
-          user = await User.create({
-            clerkUserId,
-            email,
-            name,
-          });
-          console.log('✅ [optionalAuth] User created successfully, MongoDB ID:', user._id);
-        }
-      } catch (createError) {
-        console.error('❌ [optionalAuth] User creation failed:', createError);
-        return next();
-      }
-    } else {
-      console.log('✅ [optionalAuth] User found in MongoDB, ID:', user._id);
-    }
+    const user = await resolveUser(clerkUserId);
 
     // Attach user document to request if found
     if (user) {
@@ -196,7 +130,7 @@ const optionalAuthenticate = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error('❌ [optionalAuth] Optional authentication error:', error);
+    console.error('Optional auth error:', error.code || error.name);
     // Don't fail the request, just continue without user
     next();
   }

@@ -21,6 +21,7 @@ root.render(
         },
       }}
       publishableKey={env.clerkPublishableKey}
+      proxyUrl={env.clerkPublishableKey.startsWith("pk_live_") ? "/__clerk" : undefined}
       afterSignOutUrl="/"
     >
       <BrowserRouter>

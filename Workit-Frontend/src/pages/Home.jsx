@@ -54,6 +54,7 @@ export default function Home() {
           gigs.length ? <div className="list">{gigs.slice(0, 3).map(gig => <GigCard key={gig.id} gig={gig} />)}</div> :
           <Empty title="No open gigs yet" action={<Button as={Link} to="/gigs/new">Post a gig</Button>}>Have a project in mind? Share a brief and budget.</Empty>}
       </section>
+      <footer className="mt-10 text-sm"><a className="inline-link" href="/privacy.html">Privacy policy</a></footer>
     </>
   );
 }
