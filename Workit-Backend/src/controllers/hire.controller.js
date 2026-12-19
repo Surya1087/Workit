@@ -76,6 +76,10 @@ const hireBid = async (req, res) => {
       { session }
     );
 
+    const rejected = await Bid.find({
+      gigId: gig._id, status: BID_STATUS.PENDING,
+    }).select('freelancerId').session(session).lean();
+
     // Reject other pending bids
     await Bid.updateMany(
       {
@@ -102,6 +106,11 @@ const hireBid = async (req, res) => {
     try {
       const socketUtil = require('../utils/socket');
       if (socketUtil && socketUtil.emitToUser) {
+        for (const other of rejected) {
+          socketUtil.emitToUser(String(other.freelancerId), 'bid:rejected', {
+            gigId: gig._id, bidId: other._id,
+          });
+        }
         const freelancerMongoId = bid.freelancerId.toString();
         console.log('Attempting to emit bid:hired to user:', freelancerMongoId);
         socketUtil.emitToUser(freelancerMongoId, 'bid:hired', {

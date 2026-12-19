@@ -8,7 +8,8 @@ Get the Workit Frontend  : https://github.com/Surya1087/Workit/tree/main/Workit-
   
 - React 19 + Vite
 - Tailwind CSS
-- Redux Toolkit (State management)
+- TanStack Query (account-scoped server data)
+- Redux Toolkit (notifications)
 - React Router
 - Clerk React (Authentication)
 - Socket.io-client (Real-time notifications)
@@ -67,3 +68,14 @@ Real-time Notifications :
 - Instant "You Got Hired!" notifications
 - No refresh required
 - Notification history persists in localStorage
+
+## Browser workflow tests
+
+Use Node.js 22.12 or later and an installed copy of Google Chrome. Run
+`npm ci` and then `npm test` from `Workit-Frontend`. The tests build the
+app in memory with local Clerk and socket fixtures. Playwright intercepts
+HTTP requests, so no API server, credentials or database are needed.
+
+The suite covers guest navigation, posting, proposal changes, hiring and
+messaging. Run `npm run lint` and `npm run build` separately to check the
+production code with its real dependencies.

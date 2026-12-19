@@ -1,63 +1,34 @@
-const formatBudget = (budget) => {
-  if (budget === null || budget === undefined) return 'Budget not specified';
-  if (typeof budget === 'number') return `$${budget.toLocaleString()}`;
-  return String(budget);
-};
+import { Link } from 'react-router-dom';
+import { Bookmark } from 'lucide-react';
+import Button from '../ui/Button';
 
-const formatDate = (value) => {
-  if (!value) return 'Unknown date';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Unknown date';
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-};
-
-const GigCard = ({ title, description, budget, status, createdAt, ownerName, ownerInitial, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="w-full rounded-2xl border border-zinc-800 bg-zinc-900/50 backdrop-blur-sm p-6 text-left shadow-lg transition hover:border-zinc-700 hover:bg-zinc-900/70 focus:outline-none focus:ring-2 focus:ring-zinc-600 group"
-  >
-    {/* Header with Status Badge */}
-    <div className="flex items-start justify-between gap-3 mb-4">
-      <div className="flex-1">
-        <h3 className="text-lg font-semibold text-white group-hover:text-zinc-100 transition-colors line-clamp-1">
-          {title}
-        </h3>
-      </div>
-      <span className="rounded-full bg-zinc-800 border border-zinc-700 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-zinc-300">
-        {status || 'open'}
-      </span>
-    </div>
-
-    {/* Description */}
-    <p className="text-sm text-zinc-400 line-clamp-2 mb-4 leading-relaxed">
-      {description || 'No description provided.'}
-    </p>
-
-    {/* Footer with Budget, Owner, and Date */}
-    <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
-      <div className="flex items-center gap-3">
-        {/* Owner Avatar */}
-        <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center">
-          <span className="text-xs font-semibold text-zinc-300">
-            {ownerInitial || '?'}
-          </span>
+export default function GigCard({ gig, saved, onSave, actions }) {
+  const id = gig.id || gig._id;
+  const name = gig.owner?.name || 'Anonymous';
+  const date = new Date(gig.createdAt);
+  return (
+    <article className="row grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto] items-start">
+      <div className="min-w-0">
+        <div className="flex items-center gap-x-4 gap-y-1 flex-wrap">
+          <h3 className="max-sm:w-full sm:text-xl"><Link to={`/gigs/${id}`} className="row-link">{gig.title}</Link></h3>
+          <span className="money sm:hidden">${gig.budget.toLocaleString('en-US')}</span>
+          <span className="status" data-status={gig.status}>{gig.status}</span>
         </div>
-        <div className="text-xs text-zinc-500">
-          {ownerName || 'Anonymous'}
+        <p className="mt-1.5 text-muted line-clamp-2 max-w-[72ch]">{gig.description}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 hint">
+          {!actions && <span className="inline-flex items-center gap-2 min-w-0 max-w-full">
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-content-center rounded-full bg-[#233553] text-brand font-bold">{name[0].toUpperCase()}</span>
+            <span className="truncate">{name}</span>
+          </span>}
+          {!isNaN(date) && <time dateTime={date.toISOString()}>Posted {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>}
         </div>
       </div>
-      
-      <div className="text-right space-y-1">
-        <div className="text-sm font-semibold text-white">
-          {formatBudget(budget)}
-        </div>
-        <div className="text-xs text-zinc-500">
-          {formatDate(createdAt)}
-        </div>
-      </div>
-    </div>
-  </button>
-);
-
-export default GigCard;
+      <div className="money hidden sm:block sm:pt-0.5">${gig.budget.toLocaleString('en-US')}</div>
+      {onSave && <Button variant="ghost" size="icon" aria-pressed={saved} aria-label={`Save gig: ${gig.title}`}
+        onClick={() => onSave(id)} className="relative -mr-2 -mt-2 max-sm:col-start-2 max-sm:row-start-1">
+        <Bookmark size={21} className={saved ? 'text-brand fill-current' : ''} />
+      </Button>}
+      {actions && <div className="relative actions max-sm:col-span-full">{actions}</div>}
+    </article>
+  );
+}

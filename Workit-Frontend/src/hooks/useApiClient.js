@@ -1,19 +1,8 @@
-import { useAuth } from '@clerk/clerk-react';
-import { useMemo } from 'react';
-import { createApiClient } from '../services/apiClient';
+import { createContext, useContext } from 'react';
 
-export const useApiClient = () => {
-  const { getToken, isLoaded } = useAuth();
-
-  const client = useMemo(() => {
-    if (!isLoaded) {
-      console.log('⏳ API Client: Waiting for Clerk to load...');
-      return null;
-    }
-    
-    console.log('✅ API Client: Clerk loaded, creating client...');
-    return createApiClient(getToken);
-  }, [getToken, isLoaded]);
-
-  return { client, isLoaded };
-};
+export const ApiContext = createContext(null);
+export function useApiClient() {
+  const api = useContext(ApiContext);
+  if (!api) throw new Error('Missing API provider');
+  return api;
+}

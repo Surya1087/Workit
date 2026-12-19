@@ -1,3 +1,5 @@
+import Dialog from './Dialog';
+import { Confirm } from './Feedback';
 import { useState, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -24,7 +26,8 @@ const formatTimestamp = (timestamp) => {
   return date.toLocaleDateString();
 };
 
-export const NotificationBell = () => {
+export const NotificationBell = ({ onOpen }) => {
+  const [confirmClear, setConfirmClear] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const dispatch = useDispatch();
@@ -49,6 +52,7 @@ export const NotificationBell = () => {
   }, [isOpen]);
 
   const handleToggle = () => {
+    if (!isOpen) onOpen?.();
     setIsOpen(!isOpen);
   };
 
@@ -57,7 +61,7 @@ export const NotificationBell = () => {
       dispatch(markAsRead(notification.id));
     }
 
-    if (notification.type === 'bid_hired' && notification.gigId) {
+    if (notification.gigId) {
       navigate(`/gigs/${notification.gigId}`);
       setIsOpen(false);
     }
@@ -68,9 +72,8 @@ export const NotificationBell = () => {
   };
 
   const handleClearAll = () => {
-    if (confirm('Clear all notifications?')) {
-      dispatch(clearAllNotifications());
-    }
+    dispatch(clearAllNotifications());
+    setConfirmClear(false);
   };
 
   const handleDeleteNotification = (e, notificationId) => {
@@ -79,12 +82,23 @@ export const NotificationBell = () => {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="md:relative" ref={dropdownRef} onKeyDown={event => {
+      if (event.key === 'Escape' && !confirmClear) {
+        setIsOpen(false);
+        dropdownRef.current.querySelector('button').focus();
+      }
+    }}>
+      {confirmClear && <Dialog label="Clear notifications" onDismiss={() => setConfirmClear(false)}>
+        <Confirm title="Clear notifications?" label="Clear all" onCancel={() => setConfirmClear(false)} onConfirm={handleClearAll}>
+          This removes all notifications for this account on this device.
+        </Confirm>
+      </Dialog>}
       {/* Bell Button */}
       <button
         onClick={handleToggle}
-        className="relative p-2 text-zinc-400 hover:text-white transition-colors rounded-full hover:bg-zinc-800"
-        aria-label="Notifications"
+        className="relative p-2 text-muted hover:text-white transition-colors rounded-full hover:bg-zinc-800"
+        aria-expanded={isOpen}
+        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -101,7 +115,7 @@ export const NotificationBell = () => {
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full">
+          <span className="absolute top-0 right-0 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-rose-700 rounded-full">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -109,23 +123,23 @@ export const NotificationBell = () => {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-zinc-900 border border-zinc-800 rounded-lg shadow-2xl overflow-hidden z-50">
+        <div className="absolute right-0 top-full mt-2 w-full sm:w-96 bg-panel border border-line rounded-lg shadow-2xl overflow-hidden z-50">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+          <div className="flex items-center justify-between flex-wrap gap-2 px-4 py-3 border-b border-line">
             <h3 className="font-semibold text-white text-sm">Notifications</h3>
             {notifications.length > 0 && (
               <div className="flex items-center gap-2">
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-xs text-zinc-400 hover:text-white transition-colors"
+                    className="text-xs text-muted hover:text-white transition-colors"
                   >
                     Mark all read
                   </button>
                 )}
                 <button
-                  onClick={handleClearAll}
-                  className="text-xs text-zinc-400 hover:text-red-400 transition-colors"
+                  onClick={() => setConfirmClear(true)}
+                  className="text-xs text-muted hover:text-red-400 transition-colors"
                 >
                   Clear all
                 </button>
@@ -134,9 +148,9 @@ export const NotificationBell = () => {
           </div>
 
           {/* Notification List */}
-          <div className="max-h-96 overflow-y-auto">
+          <div className="max-h-[min(24rem,65dvh)] overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="px-4 py-8 text-center text-zinc-500 text-sm">
+              <div className="px-4 py-8 text-center text-muted text-sm">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="48"
@@ -158,34 +172,33 @@ export const NotificationBell = () => {
               notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  onClick={() => handleNotificationClick(notification)}
-                  className={`px-4 py-3 border-b border-zinc-800 cursor-pointer transition-colors ${
+                  className={`px-4 py-3 border-b border-line transition-colors ${
                     notification.read
-                      ? 'bg-zinc-900 hover:bg-zinc-800'
+                      ? 'bg-panel hover:bg-zinc-800'
                       : 'bg-zinc-800 hover:bg-zinc-700'
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-medium text-sm text-white truncate">
+                    <button type="button" onClick={() => handleNotificationClick(notification)} className="flex-1 min-w-0 text-left">
+                      <span className="flex items-center gap-2 mb-1">
+                        <span className="font-medium text-sm text-white truncate">
                           {notification.title}
-                        </h4>
+                        </span>
                         {!notification.read && (
                           <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
                         )}
-                      </div>
-                      <p className="text-xs text-zinc-400 line-clamp-2">
+                      </span>
+                      <span className="text-xs text-muted line-clamp-2">
                         {notification.message}
-                      </p>
-                      <p className="text-xs text-zinc-600 mt-1">
+                      </span>
+                      <span className="block text-xs text-muted mt-1">
                         {formatTimestamp(notification.timestamp)}
-                      </p>
-                    </div>
+                      </span>
+                    </button>
                     <button
                       onClick={(e) => handleDeleteNotification(e, notification.id)}
-                      className="p-1 text-zinc-600 hover:text-red-400 transition-colors flex-shrink-0"
-                      aria-label="Delete notification"
+                      className="p-1 text-muted hover:text-red-400 transition-colors flex-shrink-0"
+                      aria-label={`Delete notification: ${notification.title}`}
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"

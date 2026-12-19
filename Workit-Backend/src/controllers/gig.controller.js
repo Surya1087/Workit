@@ -1,27 +1,23 @@
 const { Gig, GIG_STATUS, Bid } = require('../models');
 
-const listGigs = async (req, res) => {
+const gigQuery = require('../utils/gigQuery');
+
+const fetchGigs = async (req, res, own) => {
+  let options;
   try {
-    const { status = 'open', limit = 20, skip = 0 } = req.query;
+    options = gigQuery(req.query, own ? 'all' : 'open');
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+  const { query, sort, limit, skip } = options;
+  if (req.user) query.ownerId = own ? req.user._id : { $ne: req.user._id };
 
-    const query = {};
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    // ✅ EXCLUDE CURRENT USER'S GIGS IF AUTHENTICATED
-    if (req.user && req.user._id) {
-      console.log('✅ [listGigs] User authenticated, excluding gigs for user:', req.user._id);
-      query.ownerId = { $ne: req.user._id };
-    } else {
-      console.log('🔓 [listGigs] No user authenticated, returning all gigs');
-    }
-
+  try {
     const gigs = await Gig.find(query)
       .populate('ownerId', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(Number(limit))
-      .skip(Number(skip))
+      .sort(sort)
+      .limit(limit)
+      .skip(skip)
       .lean();
 
     const total = await Gig.countDocuments(query);
@@ -36,7 +32,7 @@ const listGigs = async (req, res) => {
       owner: {
         id: gig.ownerId._id,
         name: gig.ownerId.name,
-        email: gig.ownerId.email,
+        ...(req.user && { email: gig.ownerId.email }),
       },
       createdAt: gig.createdAt,
       updatedAt: gig.updatedAt,
@@ -103,7 +99,7 @@ const getGigById = async (req, res) => {
       owner: {
         id: gig.ownerId._id,
         name: gig.ownerId.name,
-        email: gig.ownerId.email,
+        ...(req.user && { email: gig.ownerId.email }),
       },
       isOwner,
       highestBidder,
@@ -132,56 +128,8 @@ const getGigById = async (req, res) => {
   }
 };
 
-const getMyGigs = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    const { status, limit = 20, skip = 0 } = req.query;
-
-    const query = { ownerId: userId };
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    const gigs = await Gig.find(query)
-      .populate('ownerId', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(Number(limit))
-      .skip(Number(skip))
-      .lean();
-
-    const total = await Gig.countDocuments(query);
-
-    const formattedGigs = gigs.map((gig) => ({
-      id: gig._id,
-      title: gig.title,
-      description: gig.description,
-      budget: gig.budget,
-      status: gig.status,
-      ownerId: gig.ownerId._id,
-      owner: {
-        id: gig.ownerId._id,
-        name: gig.ownerId.name,
-        email: gig.ownerId.email,
-      },
-      createdAt: gig.createdAt,
-      updatedAt: gig.updatedAt,
-    }));
-
-    return res.status(200).json({
-      success: true,
-      data: formattedGigs,
-      total,
-      count: formattedGigs.length,
-    });
-  } catch (error) {
-    console.error('Error fetching user gigs:', error);
-
-    return res.status(500).json({
-      success: false,
-      error: 'Failed to fetch your gigs',
-    });
-  }
-};
+const listGigs = (req, res) => fetchGigs(req, res, false);
+const getMyGigs = (req, res) => fetchGigs(req, res, true);
 
 const createGig = async (req, res) => {
   try {

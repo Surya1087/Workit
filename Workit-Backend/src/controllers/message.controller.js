@@ -100,8 +100,12 @@ const getConversation = async (req, res) => {
   try {
     const { userId } = req.params;
     const currentUserId = req.user._id;
-    const limit = parseInt(req.query.limit) || 50;
-    const skip = parseInt(req.query.skip) || 0;
+    const limit = Number(req.query.limit ?? 50);
+    const skip = Number(req.query.skip ?? 0);
+    if (!Number.isSafeInteger(limit + 1) || limit < 1 ||
+        !Number.isSafeInteger(skip) || skip < 0) {
+      return res.status(400).json({ success: false, error: 'Invalid message page size or offset' });
+    }
 
     if (!userId) {
       return res.status(400).json({
@@ -117,21 +121,41 @@ const getConversation = async (req, res) => {
       });
     }
 
-    // Fetch conversation
-    const messages = await Message.find({
+    // A timestamp plus the unique ID gives a stable boundary even when
+    // messages share a timestamp or the boundary message has been deleted.
+    const filter = {
       $or: [
         { senderId: currentUserId, receiverId: userId },
         { senderId: userId, receiverId: currentUserId },
       ],
-    })
+    };
+    const { before } = req.query;
+    if (before !== undefined) {
+      const parts = typeof before === 'string' && /^(\d{1,13}):([a-f0-9]{24})$/i.exec(before);
+      if (!parts || skip) {
+        return res.status(400).json({ success: false, error: 'Invalid message cursor' });
+      }
+      const createdAt = new Date(Number(parts[1]));
+      filter.$and = [{ $or: [
+        { createdAt: { $lt: createdAt } },
+        { createdAt, _id: { $lt: new mongoose.Types.ObjectId(parts[2]) } },
+      ] }];
+    }
+    const messages = await Message.find(filter)
       .populate('senderId', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(limit)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
       .skip(skip)
       .lean();
 
-    // Mark messages as read where current user is receiver
-    await Message.updateMany(
+    const hasMore = messages.length > limit;
+    if (hasMore) messages.pop();
+    const oldest = messages.at(-1);
+    const nextCursor = hasMore ? oldest.createdAt.getTime() + ':' + oldest._id : null;
+
+    // Opening the latest page marks the thread read. Paging back must not
+    // mark messages that arrived in the meantime.
+    if (!before && !skip) await Message.updateMany(
       {
         senderId: userId,
         receiverId: currentUserId,
@@ -143,6 +167,7 @@ const getConversation = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: messages.reverse(),
+      nextCursor,
       count: messages.length,
     });
   } catch (error) {
@@ -173,6 +198,7 @@ const getConversations = async (req, res) => {
           $or: [{ senderId: userId }, { receiverId: userId }],
         },
       },
+      { $sort: { createdAt: -1, _id: -1 } },
       {
         $group: {
           _id: {

@@ -1,42 +1,32 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Loading } from './components/ui/Feedback';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-import { useSocket } from './hooks/useSocket';
+import Account from './components/Account';
+import { authPath, returnPath } from './services/authPath';
 import { Navbar } from './components/ui/Navbar';
-import ToastContainer from './components/ui/ToastContainer';
 import Home from './pages/Home';
-import Dashboard from './pages/Dashboard';
-import GigCreate from './pages/GigCreate';
-import GigDetail from './pages/GigDetail';
-import GigFeed from './pages/GigFeed';
-import BidsDashboard from './pages/BidsDashboard';
-import Messages from './pages/Messages';
-import Login from './pages/Login';
-import Register from './pages/Register';
+const GigOwnerDashboard = lazy(() => import('./pages/GigOwnerDashboard'));
+const GigCreate = lazy(() => import('./pages/GigCreate'));
+const GigDetail = lazy(() => import('./pages/GigDetail'));
+const GigFeed = lazy(() => import('./pages/GigFeed'));
+const BidsDashboard = lazy(() => import('./pages/BidsDashboard'));
+const Messages = lazy(() => import('./pages/Messages'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
 
-const ProtectedRoute = ({ children }) => {
-  const { isSignedIn, isLoaded } = useUser();
-
-  if (!isLoaded) {
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center">
-        <p className="text-sm font-medium text-slate-600">Loading session...</p>
-      </div>
-    );
-  }
-
+const ProtectedRoute = () => {
+  const { isSignedIn } = useUser();
+  const { pathname, search, hash } = useLocation();
   if (!isSignedIn) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={authPath('/login', pathname + search + hash)} replace />;
   }
-
-  return children;
+  return <Outlet />;
 };
 
 function App() {
   const location = useLocation();
-  const { isSignedIn, isLoaded } = useUser();
-  
-  // Initialize socket connection
-  useSocket();
+  const { isLoaded, user } = useUser();
 
   if (!isLoaded) {
     return (
@@ -46,67 +36,43 @@ function App() {
     );
   }
 
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  const isAuthPage = /^\/(login|register)(\/|$)/.test(location.pathname);
+  if (isAuthPage && user) return <Navigate replace to={returnPath(location.search)} />;
 
   return (
-    <div className="min-h-screen bg-zinc-950">
-      {!isAuthPage && <Navbar />}
-      {isAuthPage ? (
-        <main>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-          </Routes>
-        </main>
-      ) : (
-        <main className="mx-auto max-w-6xl px-4 pt-24 pb-10">
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/30 p-6 shadow-[0_10px_50px_-25px_rgba(0,0,0,0.6)] backdrop-blur">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/gigs" element={<GigFeed />} />
-              <Route
-                path="/gigs/new"
-                element={(
-                  <ProtectedRoute>
-                    <GigCreate />
-                  </ProtectedRoute>
-                )}
-              />
-              <Route path="/gigs/:id" element={<GigDetail />} />
-              <Route
-                path="/dashboard"
-                element={(
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                )}
-              />
-              <Route
-                path="/dashboard/bids"
-                element={(
-                  <ProtectedRoute>
-                    <BidsDashboard />
-                  </ProtectedRoute>
-                )}
-              />
-              <Route
-                path="/messages"
-                element={(
-                  <ProtectedRoute>
-                    <Messages />
-                  </ProtectedRoute>
-                )}
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </div>
-        </main>
-      )}
-      
-      {/* Toast Container */}
-      <ToastContainer />
-    </div>
+    <Suspense fallback={<Loading>Loading…</Loading>}>
+      <Account key={user?.id || 'guest'} userId={user?.id}>
+        <div className="min-h-screen bg-canvas">
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">Skip to content</a>
+          {!isAuthPage && <Navbar key={location.pathname} />}
+          <Suspense fallback={<Loading>Loading…</Loading>}>
+            {isAuthPage ? (
+              <main id="main">
+                <Routes>
+                  <Route path="/login/*" element={<Login />} />
+                  <Route path="/register/*" element={<Register />} />
+                </Routes>
+              </main>
+            ) : (
+              <main id="main" className={location.pathname === '/' ? 'shell pb-12' : 'shell py-6 sm:py-10'}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/gigs" element={<GigFeed />} />
+                  <Route path="/gigs/:id" element={<GigDetail key={location.pathname} />} />
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="/gigs/new" element={<GigCreate />} />
+                    <Route path="/dashboard" element={<GigOwnerDashboard />} />
+                    <Route path="/dashboard/bids" element={<BidsDashboard />} />
+                    <Route path="/messages" element={<Messages />} />
+                  </Route>
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </main>
+            )}
+          </Suspense>
+        </div>
+      </Account>
+    </Suspense>
   );
 }
 
