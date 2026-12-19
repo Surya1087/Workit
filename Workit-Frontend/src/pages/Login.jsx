@@ -1,18 +1,20 @@
+import Brand from '../components/ui/Brand';
 import { SignIn } from '@clerk/clerk-react';
+import { useLocation } from 'react-router-dom';
+import { authPath, returnPath } from '../services/authPath';
 
-const Login = () => {
+export default function Login() {
+  const destination = returnPath(useLocation().search);
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-zinc-950">
-      <div className="w-full max-w-md px-4">
-        <SignIn 
-          routing="path" 
-          path="/login" 
-          signUpUrl="/register"
-          redirectUrl="/"
-        />
-      </div>
+    <div className="min-h-dvh flex flex-col gap-7 items-center justify-center bg-canvas p-4">
+      <Brand />
+      <SignIn
+        routing="path"
+        path="/login"
+        signUpUrl={authPath('/register', destination)}
+        forceRedirectUrl={destination}
+        signUpForceRedirectUrl={destination}
+      />
     </div>
   );
-};
-
-export default Login;
+}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 442" fill="none">
+      <defs>
+        <linearGradient id="back" x2=".65" y2="1">
+          <stop stop-color="#96c3ff"/><stop offset=".38" stop-color="#497ffa"/><stop offset="1" stop-color="#142676"/>
+        </linearGradient>
+        <linearGradient id="front" x1=".2" y1="0" x2=".82" y2="1">
+          <stop stop-color="#92cbff"/><stop offset=".32" stop-color="#5998ff"/><stop offset=".79" stop-color="#3354eb"/><stop offset="1" stop-color="#2237a6"/>
+        </linearGradient>
+        <linearGradient id="paper" x2=".3" y2="1">
+          <stop stop-color="white"/><stop offset=".7" stop-color="#bfd3ff"/><stop offset="1" stop-color="#768ce8"/>
+        </linearGradient>
+        <linearGradient id="cursor" x2="1" y2=".7">
+          <stop stop-color="#fff2b8"/><stop offset="1" stop-color="#ffa344"/>
+        </linearGradient>
+        <radialGradient id="light">
+          <stop stop-color="#4166f0" stop-opacity=".38"/><stop offset="1" stop-color="#4166f0" stop-opacity="0"/>
+        </radialGradient>
+        <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1" fill="#93b7ff" opacity=".35"/>
+        </pattern>
+        <filter id="shadow" x="-.4" y="-.4" width="1.8" height="2">
+          <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#091554" flood-opacity=".48"/>
+        </filter>
+        <path id="pointer" d="M0 0 83 36 48 46 39 80Z" stroke-linejoin="round" stroke-width="5"/>
+        <path id="star" d="M0-21Q1 0 19 0Q1 0 0 21Q-1 0-19 0Q-1 0 0-21" fill="currentColor"/>
+      </defs>
+      <ellipse cx="268" cy="232" rx="282" ry="207" fill="url(#light)"/>
+      <path fill="url(#dots)" d="M20 73h520v290H20z"/>
+      <g stroke="#7a9ffe" stroke-width="1.2" stroke-dasharray="5 7" opacity=".75">
+        <path d="M91 339C-73 242 182 57 413 76S508 261 463 289"/>
+        <path d="M83 160C12 217 129 377 303 388S575 288 484 180"/>
+      </g>
+      <g transform="rotate(-10 280 230)" filter="url(#shadow)">
+        <path d="M111 321 85 124Q82 103 103 103h98q11 0 18 8l19 23h181q20 0 21 20l18 184q1 24-24 24H144q-31 0-33-41Z" fill="url(#back)" stroke="#92baff" stroke-width="2"/>
+        <path d="M106 119h66" stroke="#dcf0ff" stroke-width="5" stroke-linecap="round"/>
+        <g transform="translate(148 102) rotate(-7)" filter="url(#shadow)">
+          <rect width="196" height="195" rx="13" fill="url(#paper)"/>
+          <rect x="15" y="16" width="166" height="116" rx="7" fill="#88b9ff"/>
+          <circle cx="60" cy="53" r="19" fill="#ffe1a1"/>
+          <path d="M15 102 64 76 116 116 181 83V132H15Z" fill="#486bd6"/>
+          <path d="M15 128 117 57 181 112V132H15Z" fill="#1d398f"/>
+        </g>
+        <g transform="translate(272 52) rotate(19)" filter="url(#shadow)">
+          <rect width="182" height="235" rx="13" fill="url(#paper)" stroke="white"/>
+          <circle cx="34" cy="35" r="16" fill="#4c74ee"/>
+          <path d="m27 35 5 5 9-11" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <path d="M66 34h79" stroke="#29438e" stroke-width="10" stroke-linecap="round"/>
+          <path d="M23 72h132M23 91h90M23 110h115" stroke="#879ee1" stroke-width="7" stroke-linecap="round"/>
+        </g>
+        <path d="M130 365Q107 362 109 341l17-122q2-18 21-18h129q13 0 23-10l16-16q9-9 22-9h134q21 0 17 21l-24 155q-3 23-28 23Z" fill="#253bb5" stroke="#5476eb"/>
+        <path d="M130 359Q108 359 110 338l16-122q2-18 21-18h129q13 0 23-10l16-16q9-9 22-9h134q21 0 17 21l-24 152q-3 23-28 23Z" fill="url(#front)" stroke="#a8d9ff" stroke-width="2"/>
+        <path d="M148 228h72m-75 12h43" stroke="#c1e2ff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+        <path transform="translate(252 242) scale(2.25)" d="M2 5h9l4 16 6-16h7l3 16 5-16h8L33 32h-7l-3-15-6 15H9Z" fill="#eef7ff"/>
+      </g>
+      <g transform="translate(388 266) rotate(5)" filter="url(#shadow)">
+        <use href="#pointer" y="6" fill="#ac621a" stroke="#ac621a"/>
+        <use href="#pointer" fill="url(#cursor)" stroke="#ffedbc"/>
+        <path d="M-13-13l-11-11M7-21l4-16M-21 8l-15 4" stroke="#ffe4a0" stroke-linecap="round" stroke-width="4"/>
+      </g>
+      <use href="#star" x="467" y="76" color="#ffdb93"/>
+      <use href="#star" x="77" y="300" color="#d7e7ff"/>
+      <use href="#star" transform="translate(112 92) scale(.65)" color="#9dc4ff"/>
+    </svg>

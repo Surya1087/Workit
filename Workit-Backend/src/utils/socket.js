@@ -1,5 +1,6 @@
 let io = null;
-const userSockets = new Map();
+const { verifyToken } = require('@clerk/express');
+const User = require('../models/User');
 
 /**
  * Initialize socket.io with the HTTP server
@@ -17,34 +18,22 @@ const initSocket = (httpServer) => {
     },
   });
 
-  io.on('connection', (socket) => {
-    console.log(`Socket connected: ${socket.id}`);
-
-    socket.on('register', (userId) => {
-      if (!userId) return;
-
-      if (!userSockets.has(userId)) {
-        userSockets.set(userId, new Set());
-      }
-      userSockets.get(userId).add(socket.id);
-
-      socket.userId = userId;
-
-      console.log(`User ${userId} registered with socket ${socket.id}`);
-    });
-
-    socket.on('disconnect', () => {
-      console.log(`Socket disconnected: ${socket.id}`);
-
-      if (socket.userId && userSockets.has(socket.userId)) {
-        userSockets.get(socket.userId).delete(socket.id);
-
-        if (userSockets.get(socket.userId).size === 0) {
-          userSockets.delete(socket.userId);
-        }
-      }
-    });
+  // Resolve the room from the verified session, never from a client-supplied user ID.
+  io.use(async (socket, next) => {
+    try {
+      const { sub } = await verifyToken(socket.handshake.auth.token, {
+        secretKey: process.env.CLERK_SECRET_KEY,
+      });
+      if (!sub) throw new Error();
+      const user = await User.findOne({ clerkUserId: sub });
+      if (!user) throw new Error();
+      socket.data.userId = String(user._id);
+      next();
+    } catch {
+      next(new Error('Sign in to connect'));
+    }
   });
+  io.on('connection', socket => socket.join('user:' + socket.data.userId));
 
   return io;
 };
@@ -57,14 +46,7 @@ const emitToUser = (userId, event, data) => {
     return;
   }
 
-  const socketIds = userSockets.get(userId);
-
-  if (socketIds && socketIds.size > 0) {
-    socketIds.forEach((socketId) => {
-      io.to(socketId).emit(event, data);
-    });
-    console.log(`Emitted ${event} to user ${userId}`);
-  }
+  io.to('user:' + userId).emit(event, data);
 };
 
 /**

@@ -292,6 +292,14 @@ const updateBid = async (req, res) => {
       bid.price = price;
     }
 
+    for (const field of ['contactName', 'contactEmail', 'contactPhone']) {
+      if (req.body[field] === undefined) continue;
+      if (typeof req.body[field] !== 'string') {
+        return res.status(400).json({ success: false, error: 'Invalid contact information' });
+      }
+      bid[field] = req.body[field].trim();
+    }
+
     await bid.save();
     await bid.populate('freelancerId', 'name email');
 

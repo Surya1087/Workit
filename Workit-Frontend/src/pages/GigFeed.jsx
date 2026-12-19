@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Search, SlidersHorizontal, Plus } from 'lucide-react';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import { Empty, Loading, Notice } from '../components/ui/Feedback';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useApiClient } from '../hooks/useApiClient';
-import { useAuth } from '@clerk/clerk-react';
-import { useAuthUser } from '../hooks/useAuthUser';
+import { useGigPage } from '../hooks/useGigPage';
+import Pagination from '../components/ui/Pagination';
+import { authPath } from '../services/authPath';
+import { readList, writeList } from '../services/accountStorage';
+import { useUser } from '@clerk/clerk-react';
 import GigCard from '../components/domain/GigCard';
 import AdvancedGigFilters from '../components/domain/AdvancedGigFilters';
 
 const GigFeed = () => {
   const navigate = useNavigate();
-  const { isSignedIn, isLoaded: authLoaded, user } = useAuth();
-  const { client, isLoaded: apiLoaded } = useApiClient();
-  const { authUser } = useAuthUser();
-
-  const [allGigs, setAllGigs] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const { user } = useUser();
+  const savedKey = `savedGigs:${user?.id}`;
+  const [savedGigs, setSavedGigs] = useState(() => user ? readList(savedKey) : []);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('recent');
@@ -25,303 +27,70 @@ const GigFeed = () => {
     startDate: '',
     endDate: '',
   });
-  const [savedGigs, setSavedGigs] = useState(() => {
-    const saved = localStorage.getItem('savedGigs');
-    return saved ? JSON.parse(saved) : [];
+  const savedOnly = statusFilter === 'saved';
+  const results = useGigPage('/gigs', {
+    search: search.trim(), status: savedOnly ? 'all' : statusFilter, sort: sortBy, ...advancedFilters,
+    ...(savedOnly && { ids: savedGigs.join(',') }),
   });
+  const { gigs, total, error, loading } = results;
 
-  useEffect(() => {
-    if (authLoaded === true && isSignedIn === false) {
-      window.location.href = '/login';
-      return;
-    }
-  }, [authLoaded, isSignedIn]);
-
-  if (!authLoaded) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white text-center">
-          <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isSignedIn) {
-    return null;
-  }
-
-  const query = useMemo(() => {
-    const params = {};
-    if (search.trim()) params.search = search.trim();
-    if (advancedFilters.minBudget) params.minBudget = advancedFilters.minBudget;
-    if (advancedFilters.maxBudget) params.maxBudget = advancedFilters.maxBudget;
-    if (advancedFilters.startDate) params.startDate = advancedFilters.startDate;
-    if (advancedFilters.endDate) params.endDate = advancedFilters.endDate;
-    return params;
-  }, [search, advancedFilters]);
-
-  useEffect(() => {
-    if (!client) return;
-
-    let active = true;
-    const fetchGigs = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await client.get('/gigs', { params: query });
-        if (!active) return;
-        const data = response?.data;
-        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-        setAllGigs(list);
-      } catch (err) {
-        if (!active) return;
-        const message = err?.response?.data?.message || 'Failed to load gigs';
-        setError(message);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    fetchGigs();
-
-    return () => {
-      active = false;
-    };
-  }, [client, query]);
-
-  // ✅ FILTER OUT CURRENT USER'S GIGS ON FRONTEND
-  const gigs = useMemo(() => {
-    if (!authUser || !authUser.id) return allGigs;
-
-    return allGigs.filter((gig) => {
-      // Get the owner's MongoDB ID from the gig
-      const gigOwnerId = gig.ownerId || gig.owner?.id;
-      const currentUserId = authUser.id;
-
-      // Filter out gigs owned by current user
-      const isMyGig = gigOwnerId === currentUserId;
-      
-      if (isMyGig) {
-        console.log('🚫 Filtered out my gig:', gig.title);
-      }
-
-      return !isMyGig;
-    });
-  }, [allGigs, authUser]);
-
-  const sortedGigs = useMemo(() => {
-    let sorted = [...gigs];
-    
-    if (sortBy === 'recent') {
-      sorted.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    } else if (sortBy === 'oldest') {
-      sorted.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-    } else if (sortBy === 'highest-budget') {
-      sorted.sort((a, b) => b.budget - a.budget);
-    } else if (sortBy === 'lowest-budget') {
-      sorted.sort((a, b) => a.budget - b.budget);
-    }
-    
-    return sorted;
-  }, [gigs, sortBy]);
-
-  const toggleSaveGig = (gigId) => {
-    setSavedGigs((prev) => {
-      const updated = prev.includes(gigId)
-        ? prev.filter((id) => id !== gigId)
-        : [...prev, gigId];
-      localStorage.setItem('savedGigs', JSON.stringify(updated));
-      return updated;
-    });
+  const toggleSaveGig = (id) => {
+    if (!user) return navigate(authPath('/login', '/gigs'));
+    const next = savedGigs.includes(id) ? savedGigs.filter(item => item !== id) : [...savedGigs, id];
+    setSavedGigs(next);
+    writeList(savedKey, next);
   };
 
-  const statusCounts = useMemo(() => {
-    return {
-      all: gigs.length,
-      open: gigs.filter((g) => g.status === 'open').length,
-    };
-  }, [gigs]);
-
-  const hasActiveFilters = search || advancedFilters.minBudget || advancedFilters.maxBudget || 
-                          advancedFilters.startDate || advancedFilters.endDate;
+  const filterCount = Object.values(advancedFilters).filter(Boolean).length;
+  const clearFilters = () => {
+    setSearch('');
+    if (!savedOnly) setStatusFilter('all');
+    setAdvancedFilters({ minBudget: '', maxBudget: '', startDate: '', endDate: '' });
+  };
 
   return (
-    <div className="space-y-8">
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800/60 backdrop-blur-sm border border-zinc-700/50 mb-2">
-          <svg className="w-4 h-4 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2h-3V3a1 1 0 00-1-1h-4a1 1 0 00-1 1v1H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0H4" />
-          </svg>
-          <span className="text-sm text-zinc-300">Explore Opportunities</span>
-        </div>
-        <h1 className="text-4xl md:text-5xl font-bold text-white">Browse Gigs</h1>
-        <p className="text-lg text-zinc-400 max-w-2xl mx-auto">
-          Discover exciting projects that match your skills and start building your portfolio today.
-        </p>
+    <>
+      <div className='actions justify-between mb-6'>
+        <h1>Browse gigs</h1>
+        <Button as={Link} to='/gigs/new' size='sm' className={user ? 'sm:hidden' : ''}><Plus size={16} />Post a gig</Button>
       </div>
-
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
-        <div className="flex-1 relative">
-          <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search gigs by title or description..."
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/50 pl-12 pr-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-zinc-600 focus:ring-2 focus:ring-zinc-600/50"
-          />
+      <div className='grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
+        <div className='relative max-sm:col-span-2'>
+          <Search className='absolute left-4 top-3.5 text-muted' size={19} />
+          <Input type='search' aria-label='Search gigs' maxLength={200} value={search}
+            onChange={event => setSearch(event.target.value)} placeholder='Search titles and descriptions' className='pl-11 bg-panel' />
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowAdvancedFilters(true)}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
-              hasActiveFilters
-                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-            }`}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-            </svg>
-            Filters {hasActiveFilters && '✓'}
-          </button>
-          <Link
-            to="/gigs/new"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-zinc-950 px-6 py-3 text-sm font-semibold shadow-sm transition hover:bg-zinc-100"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            Post a Gig
-          </Link>
-        </div>
-      </div>
-
-      <div className="flex gap-2 flex-wrap bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            statusFilter === 'all'
-              ? 'bg-white text-zinc-950'
-              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-          }`}
-        >
-          All ({statusCounts.all})
-        </button>
-        <button
-          onClick={() => setStatusFilter('open')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            statusFilter === 'open'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-          }`}
-        >
-          Open ({statusCounts.open})
-        </button>
-      </div>
-
-      <div className="flex items-center justify-between bg-zinc-900/50 backdrop-blur-sm border border-zinc-800 rounded-2xl p-4">
-        <div className="text-sm text-zinc-400">
-          {sortedGigs.length} {sortedGigs.length === 1 ? 'gig' : 'gigs'} available
-        </div>
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-800/50 px-4 py-2 text-sm text-white focus:border-zinc-600 focus:ring-2 focus:ring-zinc-600/50 outline-none"
-        >
-          <option value="recent">Most Recent</option>
-          <option value="oldest">Oldest First</option>
-          <option value="highest-budget">Highest Budget</option>
-          <option value="lowest-budget">Lowest Budget</option>
+        <Button variant='secondary' onClick={() => setShowAdvancedFilters(true)} aria-haspopup='dialog'>
+          <SlidersHorizontal size={17} />Filters {filterCount > 0 && `(${filterCount})`}
+        </Button>
+        <select aria-label='Sort gigs' value={sortBy} onChange={e => setSortBy(e.target.value)} className='field justify-self-end'>
+          <option value='recent'>Most recent</option>
+          <option value='oldest'>Oldest first</option>
+          <option value='highest-budget'>Highest budget</option>
+          <option value='lowest-budget'>Lowest budget</option>
         </select>
       </div>
-
-      {loading && (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-8 text-center">
-          <div className="inline-flex items-center gap-3 text-zinc-300">
-            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            <span>Loading gigs...</span>
-          </div>
+      <div className='actions justify-between mt-4'>
+        <div className='tabs'>
+          {(user ? ['all', 'open', 'saved'] : ['all', 'open']).map(status => <button key={status} className='tab capitalize' aria-pressed={statusFilter === status}
+            onClick={() => setStatusFilter(status)}>{status[0].toUpperCase() + status.slice(1)}</button>)}
         </div>
-      )}
-
-      {!loading && error && (
-        <div className="rounded-2xl border border-rose-800 bg-rose-900/30 p-6 text-center">
-          <div className="flex items-center justify-center gap-3 text-rose-200">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
-          </div>
+        <div className='actions hint'>
+          {(filterCount > 0 || search) && <button className='inline-link' onClick={clearFilters}>Clear filters</button>}
+          {!loading && !error && <span role='status'>{total} {total === 1 ? 'gig' : 'gigs'}</span>}
         </div>
-      )}
-
-      {!loading && !error && sortedGigs.length === 0 && (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-12 text-center space-y-4">
-          <svg className="w-16 h-16 text-zinc-600 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <div className="space-y-2">
-            <p className="text-lg font-semibold text-white">No gigs found</p>
-            <p className="text-sm text-zinc-400">
-              {search ? 'Try adjusting your search terms' : 'Try changing the filters'} or check back later for new opportunities
-            </p>
-          </div>
-        </div>
-      )}
-
-      {!loading && !error && sortedGigs.length > 0 && (
-        <div className="grid gap-6 md:grid-cols-2">
-          {sortedGigs.map((gig) => {
-            const id = gig._id || gig.id;
-            const owner = gig.owner || {};
-            const ownerName = owner.name || owner.email || 'Anonymous';
-            const ownerInitial = ownerName.charAt(0).toUpperCase();
-            const isSaved = savedGigs.includes(id);
-            
-            return (
-              <div key={id} className="relative">
-                <GigCard
-                  title={gig.title}
-                  description={gig.description}
-                  budget={gig.budget}
-                  status={gig.status}
-                  createdAt={gig.createdAt}
-                  ownerName={ownerName}
-                  ownerInitial={ownerInitial}
-                  onClick={() => navigate(`/gigs/${id}`)}
-                />
-                <button
-                  onClick={() => toggleSaveGig(id)}
-                  className={`absolute top-4 right-4 p-2 rounded-lg transition ${
-                    isSaved
-                      ? 'bg-yellow-600 text-yellow-100'
-                      : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                  }`}
-                  title={isSaved ? 'Saved' : 'Save gig'}
-                >
-                  <svg className="w-5 h-5" fill={isSaved ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 19V5z" />
-                  </svg>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <AdvancedGigFilters
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-        onFilterChange={setAdvancedFilters}
-      />
-    </div>
+      </div>
+      {loading ? <Loading>Searching gigs…</Loading> : error ? <Notice retry={results.reload}>{error}</Notice> :
+        gigs.length ? <div className='list mb-6'>{gigs.map(gig => (
+          <GigCard key={gig.id} gig={gig} saved={savedGigs.includes(gig.id)} onSave={toggleSaveGig} />
+        ))}</div> : savedOnly && !filterCount && !search ? (
+          <Empty title="No saved gigs" action={<Button variant="secondary" onClick={() => setStatusFilter('all')}>Browse gigs</Button>}>
+            Use the bookmark beside a gig to find it here on this device.
+          </Empty>
+        ) : <Empty title='No gigs found' action={<Button variant='secondary' onClick={clearFilters}>Clear filters</Button>}>Try a shorter search or a wider budget range.</Empty>}
+      <Pagination {...results} />
+      {showAdvancedFilters && <AdvancedGigFilters initial={advancedFilters} onClose={() => setShowAdvancedFilters(false)} onFilterChange={setAdvancedFilters} />}
+    </>
   );
 };
 

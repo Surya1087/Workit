@@ -12,7 +12,7 @@ const getUserById = async (req, res) => {
       });
     }
 
-    const user = await User.findById(id);
+    const user = await User.findById(id).select('name email');
 
     if (!user) {
       return res.status(404).json({
