@@ -6,7 +6,7 @@ import { authPath, returnPath } from '../services/authPath';
 export default function Login() {
   const destination = returnPath(useLocation().search);
   return (
-    <div className="min-h-dvh flex flex-col gap-7 items-center justify-center bg-canvas p-4">
+    <div className="auth-screen min-h-dvh flex flex-col gap-7 items-center justify-center bg-canvas p-4">
       <Brand />
       <SignIn
         routing="path"

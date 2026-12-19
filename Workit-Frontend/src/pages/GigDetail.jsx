@@ -40,9 +40,9 @@ export default function GigDetail() {
           <h1>{gig.title}</h1>
           <p className="whitespace-pre-wrap mt-4 text-lg leading-relaxed text-slate-300">{gig.description}</p>
         </section>
-        <aside className="panel inset lg:row-span-2 lg:self-start lg:sticky lg:top-24 space-y-4">
+        <aside className="project-note panel inset lg:row-span-2 lg:self-start lg:sticky lg:top-24 space-y-4">
           <div className="flex flex-wrap justify-between items-center gap-2 lg:block">
-            <p className="text-muted">Project budget</p>
+            <p className="text-slate-200">Project budget</p>
             <p className="font-display text-2xl lg:text-3xl font-bold">${gig.budget.toLocaleString('en-US')}</p>
           </div>
           {gig.highestBidder && <p className="text-muted">Lowest bid <strong className="text-ink">${gig.highestBidder.price.toLocaleString('en-US')}</strong></p>}

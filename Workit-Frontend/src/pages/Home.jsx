@@ -1,34 +1,58 @@
-import { Link } from 'react-router-dom';
-import { Plus, ArrowUpRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, Search, MousePointer2 } from 'lucide-react';
 import { useGigPage } from '../hooks/useGigPage';
 import Button from '../components/ui/Button';
 import { Empty, Loading, Notice } from '../components/ui/Feedback';
 import GigCard from '../components/domain/GigCard';
-import project from '../assets/project.svg?no-inline';
+import interlock from '../assets/interlock.webp';
+
+function GigSearch() {
+  const navigate = useNavigate();
+  function search(event) {
+    event.preventDefault();
+    const term = new FormData(event.currentTarget).get('q').trim();
+    navigate(term ? '/gigs?q=' + encodeURIComponent(term) : '/gigs');
+  }
+
+  return <>
+    <form role="search" className="hero-search" onSubmit={search}>
+      <Search size={21} className="shrink-0 text-muted" />
+      <input name="q" type="search" maxLength={200} aria-label="Search gigs"
+        placeholder="Search by skill or project" className="flex-1 min-w-0 placeholder:text-muted" />
+      <Button type="submit">Search<span className="hidden sm:inline"> gigs</span></Button>
+    </form>
+    <div className="suggestions">
+      <span>Try</span>
+      {['Design', 'Website', 'React', 'Writing'].map(skill =>
+        <Link key={skill} to={'/gigs?q=' + skill}>{skill}</Link>)}
+    </div>
+  </>;
+}
 
 export default function Home() {
   const { gigs, loading, error, reload } = useGigPage('/gigs', { status: 'open', sort: 'recent', limit: 3 });
   return (
     <>
       <section className="hero">
-        <div>
-          <h1>Find a gig.<br />Hire for yours.</h1>
-          <p className="mt-6 text-lg sm:text-xl text-muted max-w-[42ch]">See budgets before you bid on freelance work. Hiring? Post a brief and compare proposals.</p>
-          <div className="actions mt-8">
-            <Button as={Link} to="/gigs" className="sm:px-6 sm:min-h-13">Browse gigs</Button>
-            <Button as={Link} to="/gigs/new" variant="secondary" className="sm:px-6 sm:min-h-13"><Plus size={18} />Post a gig</Button>
-          </div>
+        <div className="hero-copy">
+          <h1>Find work<span>.</span><br />Hire talent<span>.</span></h1>
+          <p>Browse freelance gigs with clear budgets, or post a project and choose who you work with.</p>
+          <GigSearch />
         </div>
-        <img className="hero-art" src={project} alt="" width="560" height="442" fetchPriority="high" />
+        <div className="sculpture" aria-hidden="true">
+          <img src={interlock} alt="" width="1320" height="1135" fetchPriority="high" />
+          <span className="pointer designer"><MousePointer2 fill="currentColor" />Designer</span>
+          <span className="pointer developer"><MousePointer2 fill="currentColor" />Developer</span>
+        </div>
       </section>
-      <section aria-labelledby="latest">
-        <div className="actions justify-between mb-4">
+      <section aria-labelledby="latest" className="latest">
+        <div className="actions justify-between mb-5">
           <h2 id="latest">Latest open gigs</h2>
           <Link className="inline-link flex items-center gap-1" to="/gigs">View all gigs <ArrowUpRight size={17} /></Link>
         </div>
         {loading ? <Loading>Loading gigs…</Loading> : error ? <Notice retry={reload}>{error}</Notice> :
           gigs.length ? <div className="list">{gigs.slice(0, 3).map(gig => <GigCard key={gig.id} gig={gig} />)}</div> :
-          <Empty title="No open gigs yet" action={<Button as={Link} to="/gigs/new">Post a gig</Button>}>Have a project in mind? Share your brief and budget.</Empty>}
+          <Empty title="No open gigs yet" action={<Button as={Link} to="/gigs/new">Post a gig</Button>}>Have a project in mind? Share a brief and budget.</Empty>}
       </section>
     </>
   );

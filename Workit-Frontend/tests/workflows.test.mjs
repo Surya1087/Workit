@@ -16,7 +16,7 @@ before(async () => {
     } },
     build: { write: false },
   });
-  const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', woff2: 'font/woff2' };
+  const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
   for (const file of output) {
     assets.set('/' + file.fileName, {
       body: file.code ?? Buffer.from(file.source),
@@ -312,4 +312,24 @@ test('the hired freelancer can revise and submit a milestone', async t => {
   await page.getByText('Submitted', { exact: true }).waitFor();
   assert.equal(milestone.status, 'submitted');
   assert.equal(await button('Approve').count(), 0);
+});
+
+test('homepage search and skill shortcuts carry the query into Browse gigs', async t => {
+  const queries = [];
+  const { page } = await open(t, '/', {
+    'GET /gigs': (ok, fail, body, params) => {
+      queries.push(params.get('search'));
+      return ok([gig]);
+    },
+  }, false);
+  await page.getByRole('searchbox').fill('C++ & design');
+  await page.getByRole('searchbox').press('Enter');
+  await page.getByRole('heading', { name: 'Browse gigs' }).waitFor();
+  await page.getByRole('article').waitFor();
+  assert.equal(queries.at(-1), 'C++ & design');
+  await page.goBack();
+  await page.getByRole('link', { name: 'Design', exact: true }).click();
+  await page.getByRole('heading', { name: 'Browse gigs' }).waitFor();
+  await page.getByRole('article').waitFor();
+  assert.equal(queries.at(-1), 'Design');
 });

@@ -90,7 +90,7 @@ const GigCreate = () => {
             <Button type="submit" disabled={loading}>{loading ? 'Publishing…' : 'Publish gig'}</Button>
           </div>
         </form>
-        <aside className="space-y-4">
+        <aside className="project-note panel inset space-y-4 self-start">
           <ClipboardList className="text-brand" />
           <h2>Before you publish</h2>
           <p className="text-muted">Your title, description and budget will be public. Keep personal contact details out of the brief.</p>

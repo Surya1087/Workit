@@ -3,7 +3,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { Empty, Loading, Notice } from '../components/ui/Feedback';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGigPage } from '../hooks/useGigPage';
 import Pagination from '../components/ui/Pagination';
 import { authPath } from '../services/authPath';
@@ -16,7 +16,9 @@ const GigFeed = ({ savedPage = false }) => {
   const navigate = useNavigate();
   const { user } = useUser();
   const saved = useSavedGigs();
-  const [search, setSearch] = useState('');
+  const [params, setParams] = useSearchParams();
+  const search = (params.get('q') || '').slice(0, 200);
+  const setSearch = q => setParams(q ? { q } : {}, { replace: true });
   const [statusFilter, setStatusFilter] = useState(savedPage ? 'saved' : 'all');
   const [sortBy, setSortBy] = useState('recent');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -48,11 +50,11 @@ const GigFeed = ({ savedPage = false }) => {
 
   return (
     <>
-      <div className='actions justify-between mb-6'>
+      <div className='actions justify-between mb-6 feed-heading'>
         <h1>{savedPage ? 'Saved gigs' : 'Browse gigs'}</h1>
         <Button as={Link} to='/gigs/new' size='sm' className={user ? 'sm:hidden' : ''}><Plus size={16} />Post a gig</Button>
       </div>
-      <div className='grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
+      <div className='feed-tools grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]'>
         <div className='relative max-sm:col-span-2'>
           <Search className='absolute left-4 top-3.5 text-muted' size={19} />
           <Input type='search' aria-label='Search gigs' maxLength={200} value={search}

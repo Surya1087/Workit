@@ -19,7 +19,7 @@ export const Navbar = () => {
   else links.push(['/gigs/new', 'Post a gig']);
 
   return (
-    <header className="sticky top-0 z-40 bg-canvas border-b border-line" onKeyDown={event => {
+    <header className="sticky top-0 z-40 site-header border-b border-line" onKeyDown={event => {
       if (open && event.key === 'Escape') { setOpen(false); toggle.current.focus(); }
     }}>
       <nav aria-label="Main" className="shell relative flex min-h-16 lg:min-h-19 items-center gap-3 lg:gap-5 xl:gap-10">
@@ -35,10 +35,10 @@ export const Navbar = () => {
           <SignedIn><Link to="/gigs/new" className="nav-link sm:hidden" onClick={() => setOpen(false)}>Post a gig</Link></SignedIn>
           <SignedOut><Link className="nav-link sm:hidden" to={authPath('/login', destination)}>Sign in</Link></SignedOut>
         </div>
-        <div className="ml-auto flex items-center gap-1 sm:gap-1 xl:gap-4">
+        <div className="ml-auto flex items-center gap-1 sm:gap-3 xl:gap-5">
           <SignedOut>
             <Link className="nav-link hidden sm:flex" to={authPath('/login', destination)}>Sign in</Link>
-            <Button variant="secondary" size="sm" as={Link} to={authPath('/register', destination)}>Get started</Button>
+            <Button size="sm" className="join" as={Link} to={authPath('/register', destination)}>Get started</Button>
           </SignedOut>
           <SignedIn>
             <Button as={Link} to="/gigs/new" size="sm" className="hidden sm:inline-flex"><Plus size={16} />Post a gig</Button>
