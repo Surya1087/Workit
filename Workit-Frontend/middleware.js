@@ -1,4 +1,6 @@
 /* global process */
+import { ipAddress } from '@vercel/functions/headers';
+
 // Vercel runs this server-side, before the SPA fallback in vercel.json.
 export const config = { matcher: '/__clerk/:path*' };
 
@@ -13,8 +15,8 @@ export default async function middleware(request) {
     return new Response(null, { status: 404 });
   }
 
-  const ip = request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim();
-  if (!ip) return new Response(null, { status: 400 });
+  const ip = ipAddress(request);
+  if (!ip || !/^[a-fA-F0-9:.]{2,45}$/.test(ip)) return new Response(null, { status: 400 });
 
   // Assign the path separately so a path starting with // cannot change the host.
   const target = new URL(upstream);

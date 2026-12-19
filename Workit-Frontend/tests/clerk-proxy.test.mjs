@@ -14,6 +14,9 @@ test('proxy keeps credentials on Clerk and preserves OAuth redirects and session
   process.env.CLERK_SECRET_KEY = 'sk_live_mock';
   assert.equal((await proxy(new Request('https://preview.example/__clerk/v1'))).status, 404);
   assert.equal((await proxy(new Request(base + '/v1'))).status, 400);
+  for (const headers of [{ 'x-forwarded-for': '192.0.2.1' }, { 'x-real-ip': '192.0.2.1, 192.0.2.2' }]) {
+    assert.equal((await proxy(new Request(base + '/v1', { headers }))).status, 400);
+  }
   const mock = t.mock.method(globalThis, 'fetch', async (target, options) => {
     assert.equal(target.origin, 'https://frontend-api.clerk.dev');
     assert.equal(target.search, '?a=1');
@@ -31,7 +34,7 @@ test('proxy keeps credentials on Clerk and preserves OAuth redirects and session
   for (const [path, destination] of [['/v1/client', base + '/v1/next'], ['//example.com/', 'https://accounts.google.com/']]) {
     const res = await proxy(new Request(base + path + '?a=1', {
       method: 'POST', body: 'form=data', headers: {
-        'x-vercel-forwarded-for': '192.0.2.1', 'x-forwarded-for': 'spoof',
+        'x-real-ip': '192.0.2.1', 'x-forwarded-for': 'spoof',
         'clerk-secret-key': 'spoof', cookie: 'session=test',
       },
     }));
