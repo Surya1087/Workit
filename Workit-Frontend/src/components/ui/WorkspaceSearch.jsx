@@ -27,7 +27,7 @@ export default function WorkspaceSearch({ links }) {
           <label htmlFor="workspace">Find a workspace page</label>
           <Button variant="ghost" size="icon" aria-label="Close search" onClick={close}><X size={18} /></Button>
         </div>
-        <input id="workspace" placeholder="Try Messages or Your bids" className="field mb-2" autoFocus value={term} onChange={event => setTerm(event.target.value)} />
+        <input id="workspace" placeholder="Try Messages or Your bids" className="field mb-2" data-initial-focus value={term} onChange={event => setTerm(event.target.value)} />
         {matches.map(([to, label]) => <Link className="nav-link" key={to} to={to} onClick={close}>{label}</Link>)}
         {!matches.length && <p className="hint" role="status">No matching pages.</p>}
       </form>

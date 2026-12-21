@@ -732,3 +732,87 @@ test('a new account can recover a dashboard failure and start a project', async 
   await page.locator('main').getByRole('link',{name:'Post a gig'}).click();
   await page.locator('#title').waitFor();
 });
+
+test('keyboard navigation reaches content, menus, dialogs and bookmarks with reduced motion', async t => {
+  const { page, button } = await open(t, '/gigs', {
+    'GET /gigs': ok => ok([gig]),
+    'GET /saved-gigs': ok => ok([]),
+    'POST /saved-gigs/1': ok => ok({gigId:'1'}),
+  });
+  const key = value => page.keyboard.press(value);
+  const focused = locator => locator.evaluate(el => el === document.activeElement);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await button('Filters').waitFor();
+  await key('Tab');
+  await key('Enter');
+  assert.ok(await focused(page.locator('main')));
+  await key('Tab');
+  assert.ok(await focused(page.getByRole('searchbox')));
+  await key('Tab');
+  assert.ok(await focused(button('Filters')));
+  await key('Space');
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), 'none');
+  await key('Escape');
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await focused(button('Filters')));
+  const bookmark = button('Save gig: Studio website');
+  await bookmark.press('Space');
+  await page.locator('.bookmark[aria-pressed=true]').waitFor();
+  assert.equal(await bookmark.locator('svg').evaluate(el => getComputedStyle(el).animationName), 'none');
+  await button('Search workspace').press('Enter');
+  await dialog.waitFor();
+  assert.ok(await focused(page.locator('#workspace')));
+  await key('Escape');
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await focused(button('Search workspace')));
+  await page.setViewportSize({width:390,height:844});
+  await button('Toggle menu').press('Enter');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('#nav-links a'));
+  await key('Escape');
+  assert.ok(await focused(button('Toggle menu')));
+  await button('Notifications').press('Enter');
+  await key('Escape');
+  assert.equal(await button('Notifications').getAttribute('aria-expanded'),'false');
+});
+
+test('filter dialog stays usable on compact phones and tablets in both orientations', async t => {
+  const {page,button} = await open(t,'/gigs',{'GET /gigs':ok=>ok([gig])},false);
+  for (const [width,height] of [[320,568],[844,390],[768,1024],[1024,768]]) {
+    await page.setViewportSize({width,height});
+    await button('Filters').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth <= el.clientWidth), 'dialog width ' + width);
+    await button('Apply filters').press('Enter');
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+});
+
+test('landscape notifications scroll and restore keyboard focus after removal and clearing', async t => {
+  const {page,button} = await open(t,'/gigs', {
+    'GET /gigs': ok => ok([]), 'GET /saved-gigs': ok => ok([]),
+  });
+  await page.setViewportSize({width:844,height:390});
+  await page.evaluate(() => localStorage.setItem('workit_notifications:user', JSON.stringify(
+    Array.from({length:12}, (_,i) => ({id:String(i), title:'Bid '+i, message:'Proposal received', timestamp:new Date()}))
+  )));
+  await page.reload();
+  const bell = button('Notifications');
+  await button('Notifications, 12 unread').press('Enter');
+  await button('Mark all read').press('Enter');
+  assert.ok(await bell.evaluate(el => el === document.activeElement));
+  const last = button('Delete notification: Bid 11');
+  await last.focus();
+  await page.waitForFunction(() => document.querySelector('.notifications')?.scrollTop > 0);
+  assert.ok(await last.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight - 68));
+  await page.keyboard.press('Enter');
+  assert.ok(await bell.evaluate(el => el === document.activeElement));
+  await button('Clear all').press('Enter');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Clear all'}).click();
+  await page.waitForFunction(() => document.activeElement.getAttribute('aria-label') === 'Notifications');
+  assert.equal(await bell.getAttribute('aria-expanded'),'false');
+});

@@ -6,6 +6,7 @@ export default function Dialog({ label, onDismiss, children }) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
+    dialog.querySelector('[data-initial-focus]')?.focus();
     return () => dialog.close();
   }, []);
 

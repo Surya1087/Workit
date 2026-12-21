@@ -25,11 +25,11 @@ function GigSearch({ gigs }) {
         placeholder="Search gigs" className="flex-1 min-w-0 placeholder:text-muted" />
       <Button type="submit">Search<span className="hidden lg:inline"> gigs</span></Button>
     </form>
-    {suggestions.length > 0 && <div className="suggestions">
-      <span>Try</span>
+    <div className="suggestions">
+      {suggestions.length > 0 && <span>Try</span>}
       {suggestions.map(skill =>
         <Link key={skill} to={'/gigs?q=' + encodeURIComponent(skill)}>{skill}</Link>)}
-    </div>}
+    </div>
   </>;
 }
 
@@ -54,7 +54,7 @@ export default function Home() {
           gigs.length ? <div className="list">{gigs.slice(0, 3).map(gig => <GigCard key={gig.id} gig={gig} />)}</div> :
           <Empty title="No open gigs yet" action={<Button as={Link} to="/gigs/new">Post a gig</Button>}>Have a project in mind? Share a brief and budget.</Empty>}
       </section>
-      <footer className="mt-10 text-sm"><a className="inline-link" href="/privacy.html">Privacy policy</a></footer>
+      {!loading && <footer className="mt-10 text-sm"><a className="inline-link" href="/privacy.html">Privacy policy</a></footer>}
     </>
   );
 }

@@ -29,6 +29,7 @@ const formatTimestamp = (timestamp) => {
 export const NotificationBell = ({ onOpen }) => {
   const [confirmClear, setConfirmClear] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const bell = useRef(null);
   const dropdownRef = useRef(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ export const NotificationBell = ({ onOpen }) => {
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (!confirmClear && dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     };
@@ -49,7 +50,7 @@ export const NotificationBell = ({ onOpen }) => {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, confirmClear]);
 
   const handleToggle = () => {
     if (!isOpen) onOpen?.();
@@ -68,24 +69,30 @@ export const NotificationBell = ({ onOpen }) => {
   };
 
   const handleMarkAllRead = () => {
+    bell.current.focus();
     dispatch(markAllAsRead());
   };
 
   const handleClearAll = () => {
     dispatch(clearAllNotifications());
     setConfirmClear(false);
+    setIsOpen(false);
+    requestAnimationFrame(() => bell.current?.focus());
   };
 
   const handleDeleteNotification = (e, notificationId) => {
     e.stopPropagation();
+    bell.current.focus();
     dispatch(clearNotification(notificationId));
   };
 
   return (
-    <div className="md:relative" ref={dropdownRef} onKeyDown={event => {
+    <div className="md:relative" ref={dropdownRef} onBlur={event => {
+      if (!confirmClear && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+    }} onKeyDown={event => {
       if (event.key === 'Escape' && !confirmClear) {
         setIsOpen(false);
-        dropdownRef.current.querySelector('button').focus();
+        bell.current.focus();
       }
     }}>
       {confirmClear && <Dialog label="Clear notifications" onDismiss={() => setConfirmClear(false)}>
@@ -95,6 +102,7 @@ export const NotificationBell = ({ onOpen }) => {
       </Dialog>}
       {/* Bell Button */}
       <button
+        ref={bell}
         onClick={handleToggle}
         className="relative grid size-11 place-items-center text-muted hover:text-white transition-colors rounded-full hover:bg-zinc-800"
         aria-expanded={isOpen}
@@ -123,7 +131,7 @@ export const NotificationBell = ({ onOpen }) => {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-full sm:w-96 bg-panel border border-line rounded-lg shadow-2xl overflow-hidden z-50">
+        <div className="notifications absolute right-0 top-full mt-2 w-full sm:w-96 bg-panel border border-line rounded-lg shadow-2xl z-50">
           {/* Header */}
           <div className="flex items-center justify-between flex-wrap gap-2 px-4 py-3 border-b border-line">
             <h3 className="font-semibold text-white text-sm">Notifications</h3>
@@ -132,14 +140,14 @@ export const NotificationBell = ({ onOpen }) => {
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-xs text-muted hover:text-white transition-colors"
+                    className="min-h-11 text-sm text-muted hover:text-white transition-colors"
                   >
                     Mark all read
                   </button>
                 )}
                 <button
                   onClick={() => setConfirmClear(true)}
-                  className="text-xs text-muted hover:text-red-400 transition-colors"
+                  className="min-h-11 text-sm text-muted hover:text-red-400 transition-colors"
                 >
                   Clear all
                 </button>
@@ -148,7 +156,7 @@ export const NotificationBell = ({ onOpen }) => {
           </div>
 
           {/* Notification List */}
-          <div className="max-h-[min(24rem,65dvh)] overflow-y-auto">
+          <div className="divide-y divide-line">
             {notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-muted text-sm">
                 <svg
@@ -182,7 +190,7 @@ export const NotificationBell = ({ onOpen }) => {
                     <button type="button" onClick={() => handleNotificationClick(notification)} className="flex-1 min-w-0 text-left">
                       <span className="flex items-center gap-2 mb-1">
                         <span className="font-medium text-sm text-white truncate">
-                          {notification.title}
+                          {!notification.read && <span className="sr-only">Unread </span>}{notification.title}
                         </span>
                         {!notification.read && (
                           <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
@@ -197,7 +205,7 @@ export const NotificationBell = ({ onOpen }) => {
                     </button>
                     <button
                       onClick={(e) => handleDeleteNotification(e, notification.id)}
-                      className="p-1 text-muted hover:text-red-400 transition-colors flex-shrink-0"
+                      className="grid size-11 place-items-center text-muted hover:text-rose-300 transition-colors flex-shrink-0"
                       aria-label={`Delete notification: ${notification.title}`}
                     >
                       <svg

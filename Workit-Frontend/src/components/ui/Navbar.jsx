@@ -20,13 +20,20 @@ export const Navbar = () => {
 
   return (
     <>
-    <header className="sticky top-0 z-40 site-header border-b border-line" onKeyDown={event => {
+    <header onBlur={event => {
+      if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }} className="sticky top-0 z-40 site-header border-b border-line" onKeyDown={event => {
       if (open && event.key === 'Escape') { setOpen(false); toggle.current.focus(); }
     }}>
       <nav aria-label="Main" className="shell relative flex min-h-16 lg:min-h-19 items-center gap-3 lg:gap-5 xl:gap-10">
         <Brand />
         <button className="btn btn-icon btn-ghost order-last lg:hidden" aria-label="Toggle menu"
-          ref={toggle} aria-controls="nav-links" aria-expanded={open} onClick={() => setOpen(!open)}>
+          ref={toggle} aria-controls="nav-links" aria-expanded={open} onClick={event => {
+            setOpen(!open);
+            if (!open && event.detail === 0) requestAnimationFrame(() => {
+              document.querySelector('#nav-links a')?.focus();
+            });
+          }}>
           {open ? <X /> : <Menu />}
         </button>
         <div id="nav-links" className={`${open ? 'flex' : 'hidden'} max-lg:max-h-[75dvh] max-lg:overflow-y-auto absolute top-full inset-x-0 flex-col panel inset shadow-xl lg:static lg:flex lg:flex-row lg:gap-4 xl:gap-7 lg:p-0 lg:bg-transparent lg:border-0 lg:shadow-none`}>

@@ -67,18 +67,18 @@ function App() {
     <Suspense fallback={<Loading>Loading…</Loading>}>
       <Account key={user?.id || 'guest'} userId={user?.id}>
         <div className={user ? 'min-h-screen bg-canvas has-dock' : 'min-h-screen bg-canvas'}>
-          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">Skip to content</a>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-panel focus:p-3">Skip to content</a>
           {!isAuthPage && <Navbar key={location.pathname} />}
           <Suspense fallback={<Loading>Loading…</Loading>}>
             {isAuthPage ? (
-              <main id="main">
+              <main tabIndex={-1} id="main">
                 <Routes>
                   <Route path="/login/*" element={<Login />} />
                   <Route path="/register/*" element={<Register />} />
                 </Routes>
               </main>
             ) : (
-              <main id="main" className={location.pathname === '/' ? 'shell pb-12' : 'shell py-6 sm:py-10'}>
+              <main tabIndex={-1} id="main" className={location.pathname === '/' ? 'shell pb-12' : 'shell py-6 sm:py-10'}>
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/gigs" element={<GigFeed />} />
