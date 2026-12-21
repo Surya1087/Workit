@@ -10,7 +10,7 @@ import { authPath } from '../services/authPath';
 import { useSavedGigs } from '../hooks/useSavedGigs';
 import { useUser } from '@clerk/clerk-react';
 import GigSkeleton from '../components/domain/GigSkeleton';
-import GigCard from '../components/domain/GigCard';
+import GigPoster from '../components/domain/GigPoster';
 import AdvancedGigFilters from '../components/domain/AdvancedGigFilters';
 
 function filterLabel(key, value) {
@@ -139,8 +139,8 @@ const GigFeed = ({ savedPage = false }) => {
       {saved.failed && <Notice>Could not update saved gigs. Try the bookmark again.</Notice>}
       {saved.error && <Notice retry={() => saved.retry()}>Could not load saved gigs.</Notice>}
       {savedOnly && saved.error ? null : waiting ? <GigSkeleton>Searching gigs…</GigSkeleton> : error ? <Notice retry={results.reload}>{error}</Notice> :
-        gigs.length ? <div className='list mb-6'>{gigs.map(gig => (
-          <GigCard from={listPath} key={gig.id} gig={gig} saved={saved.ids.includes(gig.id)} saveDisabled={saved.busy || saved.error} onSave={toggleSaveGig} />
+        gigs.length ? <div className='poster-grid mb-6'>{gigs.map(gig => (
+          <GigPoster from={listPath} key={gig.id} gig={gig} saved={saved.ids.includes(gig.id)} saveDisabled={saved.busy || saved.error} onSave={toggleSaveGig} />
         ))}</div> : savedOnly && !filterCount && !search ? (
           <Empty title="No saved gigs" action={<Button variant="secondary" onClick={() => savedPage ? navigate('/gigs') : update({ status: 'all' })}>Browse gigs</Button>}>
             Use the bookmark beside a gig to find it here.

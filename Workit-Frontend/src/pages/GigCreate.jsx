@@ -5,7 +5,8 @@ import { Notice } from '../components/ui/Feedback';
 import { ClipboardList } from 'lucide-react';
 import { validationMessage } from '../services/validationMessage';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { specialties } from '../services/specialties';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
@@ -15,6 +16,8 @@ const GigCreate = () => {
   const cache = useQueryClient();
   const { client } = useApiClient();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const category = specialties.find(label => label === params.get('category'));
 
   const [draft, saveDraft] = useDraft('gig');
   const [title, setTitle] = useState(draft.title || '');
@@ -102,7 +105,7 @@ const GigCreate = () => {
             <legend className="mb-4 font-display text-lg">Project details <span className="hint">(optional)</span></legend>
             <div>
               <label htmlFor="category">Category</label>
-              <Input id="category" name="category" defaultValue={draft.category || ''} maxLength={60} placeholder="Web design" />
+              <Input id="category" name="category" defaultValue={draft.category ?? category ?? ''} maxLength={60} placeholder="Web design" />
             </div>
             <div>
               <label htmlFor="timeline">Delivery timeline</label>

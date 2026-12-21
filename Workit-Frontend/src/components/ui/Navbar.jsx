@@ -1,6 +1,6 @@
 import { SignedIn, SignedOut, UserButton } from '@clerk/clerk-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, Plus, Compass, LayoutDashboard, MessagesSquare, Bookmark, UserRound } from 'lucide-react';
+import { ArrowUpRight, Menu, X, Plus, Compass, LayoutDashboard, MessagesSquare, Bookmark, UserRound } from 'lucide-react';
 import { createElement, useRef, useState } from 'react';
 import { useAuthUser } from '../../hooks/useAuthUser';
 import { authPath } from '../../services/authPath';
@@ -46,7 +46,7 @@ export const Navbar = () => {
         <div className="ml-auto flex items-center gap-1 sm:gap-3 xl:gap-5">
           <SignedOut>
             <Link className="nav-link hidden sm:flex" to={authPath('/login', destination)}>Sign in</Link>
-            <Button size="sm" className="join" as={Link} to={authPath('/register', destination)}>Get started</Button>
+            <Button size="sm" className="join" as={Link} to={authPath('/register', destination)}>Get started <ArrowUpRight size={17} className="hidden sm:block" /></Button>
           </SignedOut>
           <SignedIn>
             <Button as={Link} to="/gigs/new" aria-current={pathname === '/gigs/new' ? 'page' : undefined} size="sm" className="hidden sm:inline-flex"><Plus size={16} />Post a gig</Button>

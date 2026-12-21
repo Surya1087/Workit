@@ -78,7 +78,7 @@ function App() {
                 </Routes>
               </main>
             ) : (
-              <main tabIndex={-1} id="main" className={location.pathname === '/' ? 'shell pb-12' : 'shell py-6 sm:py-10'}>
+              <main tabIndex={-1} id="main" className={location.pathname === '/' ? 'pb-12' : 'shell py-6 sm:py-10'}>
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/gigs" element={<GigFeed />} />

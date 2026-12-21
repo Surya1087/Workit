@@ -14,9 +14,9 @@ root.render(
     <ClerkProvider
       appearance={{
         variables: {
-          colorBackground: '#161721', colorText: '#f4f6f8', colorTextSecondary: '#abb4c0',
-          colorPrimary: '#adb3ff', colorTextOnPrimaryBackground: '#0a0b10',
-          colorInputBackground: '#0a0b10', colorInputText: '#f4f6f8', colorNeutral: '#f4f6f8',
+          colorBackground: '#181819', colorText: '#f4f6f8', colorTextSecondary: '#abb4c0',
+          colorPrimary: '#df1024', colorTextOnPrimaryBackground: '#ffffff',
+          colorInputBackground: '#09090a', colorInputText: '#f4f6f8', colorNeutral: '#f4f6f8',
           fontFamily: '"Source Sans 3", sans-serif', borderRadius: '0.65rem',
         },
       }}

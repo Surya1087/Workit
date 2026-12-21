@@ -1,13 +1,11 @@
 import Brand from './Brand';
-import Interlock from './Interlock';
 
 export default function AuthLayout({ registering, children }) {
   return (
     <div className="auth-screen shell">
       <div className="auth-intro">
         <Brand />
-        <div className="hidden lg:block">
-          <Interlock />
+        <div className="auth-summary hidden lg:block mt-10">
           <p>{registering ? 'Find your next gig or hire a freelancer.' : 'Pick up where you left off.'}</p>
           <span className="text-muted text-lg">{registering
             ? 'One account lets you send proposals and post projects.'

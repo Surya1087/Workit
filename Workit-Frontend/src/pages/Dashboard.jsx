@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays, MessageSquare, ClipboardCheck } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, MessageSquare, ClipboardCheck, Layers, Send, Mail } from 'lucide-react';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { useApiClient } from '../hooks/useApiClient';
 import { useConversations } from '../features/messages/useInbox';
@@ -50,7 +50,7 @@ function summarize({ projects, bids }, conversations) {
 }
 
 function Rows({ rows }) {
-  return <ul className="divide-y divide-line">
+  return <ul className="activity-list divide-y divide-line">
     {rows.map(({ title, label, to, time, icon: Icon }, index) => (
       <li key={index}>
         <Link className="flex items-center gap-3 py-3 hover:text-brand" to={to}>
@@ -83,17 +83,18 @@ export default function Dashboard() {
   const newAccount = !projects.length && !pending && !activity.length && inbox.isSuccess;
   return <>
     <DashboardHeader />
-    <div className="actions justify-between mb-6">
-      <h1>{authUser.name ? 'Welcome, ' + authUser.name.trim().split(' ')[0] : 'Dashboard'}</h1>
+    <div className="actions justify-between mb-6 dashboard-title">
+      <h1>{authUser.name ? <>Welcome, <em>{authUser.name.trim().split(' ')[0]}</em></> : 'Dashboard'}</h1>
       {!newAccount && <Button as={Link} to="/gigs/new" className="sm:hidden">Post a gig</Button>}
     </div>
-    <dl className="dashboard-stats project-note panel inset grid grid-cols-3 divide-x divide-white/15 mb-7">
+    <dl className="dashboard-stats panel inset grid grid-cols-3 divide-x divide-white/15 mb-7">
       {[
-        ['Active projects', active.length, active.length ? '#active' : '/dashboard/gigs'],
-        ['Pending bids', pending, '/dashboard/bids'],
-        ['Unread messages', inbox.isSuccess ? unread : '—', '/messages'],
-      ].map(([label, value, to]) => <div className="relative px-2 sm:px-6 first:pl-0 last:pr-0 flex flex-col justify-between" key={label}>
+        ['Active projects', active.length, active.length ? '#active' : '/dashboard/gigs', <Layers aria-hidden="true" />],
+        ['Pending bids', pending, '/dashboard/bids', <Send aria-hidden="true" />],
+        ['Unread messages', inbox.isSuccess ? unread : '—', '/messages', <Mail aria-hidden="true" />],
+      ].map(([label, value, to, icon]) => <div className="relative px-2 sm:px-6 first:pl-0 last:pr-0 flex flex-col justify-between" key={label}>
         <dt className="text-sm sm:text-base text-slate-200">
+          {icon}
           {to === '#active' ? <a className="after:absolute after:inset-0 hover:text-brand" href={to}>{label}</a> :
             <Link className="after:absolute after:inset-0 hover:text-brand" to={to}>{label}</Link>}
         </dt>
@@ -108,7 +109,7 @@ export default function Dashboard() {
       </div>}>Send a proposal as a freelancer or post a brief to hire someone.</Empty> :
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="space-y-7 min-w-0">
-        <section className="panel inset">
+        <section className="panel inset attention">
           <h2 className="flex gap-3 items-center"><ClipboardCheck className="text-brand" />Needs your attention</h2>
           {actions.length ? <Rows rows={actions} /> : <p className="mt-3 text-muted">No project actions waiting.</p>}
         </section>

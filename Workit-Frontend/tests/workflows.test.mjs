@@ -364,7 +364,7 @@ test('feed retains filters, order, page and title across detail, Back and refres
   await page.getByLabel('Minimum budget').fill('40');
   await page.getByLabel('From', {exact:true}).fill('2025-01-01');
   await page.getByLabel('To', {exact:true}).fill('2026-12-20');
-  assert.equal(await page.getByLabel('Minimum budget').evaluate(el => getComputedStyle(el).borderColor), 'rgb(115, 118, 143)');
+  assert.equal(await page.getByLabel('Minimum budget').evaluate(el => getComputedStyle(el).borderColor), 'rgb(119, 119, 125)');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await button('Apply filters').click();
   await button('Next').click();
@@ -490,12 +490,12 @@ test('home loads accessible placeholders then shows the first gig budget on comm
   }
 });
 
-test('auth pages keep privacy and home links and collapse artwork on phones', async t => {
+test('auth pages keep privacy and home links and collapse introductory copy on phones', async t => {
   for (const path of ['/login', '/register']) {
     const { page } = await open(t, path, {}, false);
-    await page.locator('.auth-intro .sculpture').waitFor();
+    await page.locator('.auth-intro .auth-summary').waitFor();
     await page.setViewportSize({ width: 320, height: 640 });
-    assert.equal(await page.locator('.sculpture').isVisible(), false);
+    assert.equal(await page.locator('.auth-summary').isVisible(), false);
     assert.equal(await page.locator('main').count(), 1);
     assert.equal(await page.getByRole('link', { name: 'Privacy policy' }).getAttribute('href'), '/privacy.html');
     assert.ok(await page.locator('a[href="/"]').isVisible());
@@ -815,4 +815,49 @@ test('landscape notifications scroll and restore keyboard focus after removal an
   await dialog.getByRole('button',{name:'Clear all'}).click();
   await page.waitForFunction(() => document.activeElement.getAttribute('aria-label') === 'Notifications');
   assert.equal(await bell.getAttribute('aria-expanded'),'false');
+});
+
+test('text cards render without photos, the shelf scrolls and hiring shortcuts prefill a brief', async t => {
+  const {page,button} = await open(t, '/', {
+    'GET /gigs': ok => ok(Array.from({ length: 8 }, (_,i) => ({ ...gig, id: String(i), title: 'Website ' + i }))),
+  });
+  await page.setViewportSize({width:1280,height:800});
+  await page.locator('.poster').first().waitFor();
+  assert.equal(await page.locator('main img').count(),0);
+  assert.equal(await page.locator('.poster .money').first().textContent(),'$500');
+  await button('Next Latest gigs').click();
+  await page.waitForFunction(() => document.querySelector('.rail').scrollLeft > 100);
+  await page.getByRole('link',{ name:'Post a gig in Design',exact:true }).click();
+  assert.equal(await page.inputValue('#category'),'Design');
+});
+
+test('one live gig stays separate from the hiring shortcuts at each width', async t => {
+  const {page} = await open(t, '/', { 'GET /gigs': ok => ok([gig]) },false);
+  await page.locator('.poster').waitFor();
+  for (const width of [320,390,768,1280]) {
+    await page.setViewportSize({ width,height:844 });
+    assert.equal(await page.getByRole('article').count(),1);
+    assert.ok(await page.locator('.poster .money').isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+});
+
+test('homepage cards fan out, settle and respect reduced motion', async t => {
+  const { page } = await open(t, '/', {
+    'GET /gigs': ok => ok([1,2,3].map(id => ({ ...gig, id: String(id) }))),
+  }, false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const first = page.locator('.rail .poster').first();
+  await first.waitFor();
+  const positions = await first.evaluate(async card => {
+    const animation = card.getAnimations().find(a => a.animationName === 'deal');
+    animation.pause();
+    animation.currentTime = 0;
+    const start = card.getBoundingClientRect().x;
+    animation.finish();
+    return [start, card.getBoundingClientRect().x];
+  });
+  assert.ok(positions[0] > positions[1] + 100);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await first.evaluate(card => getComputedStyle(card).animationName), 'none');
 });
