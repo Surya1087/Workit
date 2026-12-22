@@ -203,12 +203,37 @@ test('guest landing page defers private routes and reuses the latest gigs', asyn
   assert.deepEqual(calls, ['GET /gigs', 'GET /gigs/1']);
 });
 
-test('a failed route download offers a working reload', async t => {
+test('Browse gigs recovers automatically after one failed module download', async t => {
+  const { page } = await open(t, '/', { 'GET /gigs': ok => ok([gig]) }, false);
+  let failures = 0;
+  await page.route('**/GigFeed-*.js', route => {
+    failures++;
+    return route.abort();
+  }, { times: 1 });
+  await page.getByRole('link', { name: 'View all gigs' }).click();
+  await page.getByRole('heading', { name: 'Browse gigs' }).waitFor();
+  await page.getByRole('article').waitFor();
+  assert.equal(failures, 1);
+});
+
+test('auth startup failure shows a retry and keeps the return destination', async t => {
+  const { page, button } = await open(t, '/login?returnTo=%2Fgigs', {}, false);
+  await page.evaluate(() => { sessionStorage.clerkFailure = '1'; });
+  await page.reload();
+  await page.getByRole('alert').waitFor();
+  await page.evaluate(() => sessionStorage.removeItem('clerkFailure'));
+  await Promise.all([page.waitForEvent('load'), button('Retry').click()]);
+  await page.locator('.auth-form').filter({ hasText: 'Sign in' }).waitFor();
+  assert.equal(await page.getByRole('alert').count(), 0);
+  assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/gigs');
+});
+
+test('repeated route failures stop after one automatic reload and offer manual retry', async t => {
   const { page, button } = await open(t, '/', {
     'GET /gigs': ok => ok([gig]),
     'GET /gigs/1': ok => ok(gig),
   }, false);
-  await page.route('**/GigDetail-*.js', route => route.abort(), { times: 1 });
+  await page.route('**/GigDetail-*.js', route => route.abort(), { times: 2 });
   await page.getByRole('link', { name: gig.title }).click();
   await page.getByRole('alert').waitFor();
   await button('Retry').click();
@@ -364,6 +389,7 @@ test('feed retains filters, order, page and title across detail, Back and refres
   await page.getByLabel('Minimum budget').fill('40');
   await page.getByLabel('From', {exact:true}).fill('2025-01-01');
   await page.getByLabel('To', {exact:true}).fill('2026-12-20');
+  await page.getByLabel('Minimum budget').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   assert.equal(await page.getByLabel('Minimum budget').evaluate(el => getComputedStyle(el).borderColor), 'rgb(119, 119, 125)');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await button('Apply filters').click();

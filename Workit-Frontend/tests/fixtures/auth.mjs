@@ -14,3 +14,6 @@ export const SignedOut = ({ children }) => !user && children;
 export const UserButton = () => 'Account';
 export const SignIn = () => 'Sign in';
 export const SignUp = () => 'Register';
+
+export const ClerkLoading = () => null;
+export const ClerkFailed = ({ children }) => sessionStorage.clerkFailure ? children : null;

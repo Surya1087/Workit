@@ -33,9 +33,21 @@ export default async function middleware(request) {
   headers.set('Clerk-Secret-Key', secret);
   headers.set('X-Forwarded-For', ip);
   // Let the browser follow OAuth redirects. Never forward the secret to a redirect target.
-  const response = await fetch(target, {
+  const send = () => fetch(target, {
     method: request.method, headers, body: request.body, redirect: 'manual', duplex: 'half',
   });
+  // Only retry static Clerk scripts. Never replay auth requests or OAuth redirects.
+  const script = request.method === 'GET' && target.pathname.startsWith('/npm/') && target.pathname.endsWith('.js');
+  let response;
+  try {
+    response = await send();
+  } catch (error) {
+    if (!script || request.signal.aborted) throw error;
+  }
+  if (script && (!response || [502, 503, 504].includes(response.status))) {
+    await response?.body?.cancel();
+    response = await send();
+  }
   const out = new Headers(response.headers);
   const location = out.get('location');
   if (location) {

@@ -1,3 +1,5 @@
+import { ClerkFailed, ClerkLoading } from '@clerk/clerk-react';
+import { Loading, Notice } from './Feedback';
 import Brand from './Brand';
 
 export default function AuthLayout({ registering, children }) {
@@ -13,6 +15,10 @@ export default function AuthLayout({ registering, children }) {
         </div>
       </div>
       <div className="auth-form">
+        <ClerkLoading><Loading>Loading account access…</Loading></ClerkLoading>
+        <ClerkFailed>
+          <Notice retry={() => window.location.reload()}>Account access couldn’t load. Check your connection and try again.</Notice>
+        </ClerkFailed>
         {children}
         <a className="inline-link inline-flex items-center min-h-11" href="/privacy.html">Privacy policy</a>
       </div>
