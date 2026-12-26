@@ -1,231 +1,74 @@
-* Workit — Freelance Marketplace Platform *
+# Workit
 
-A full-stack freelance marketplace where clients post gigs, freelancers submit bids, and hiring is handled with transactional safety and real-time notifications.
+A freelance marketplace where clients post gigs, freelancers pitch their work, and both sides track delivery through shared milestones.
 
-Repositories : 
-Workit : https://github.com/Surya1087/Workit
+**[Open Workit](https://workit-neon.vercel.app/)** · [How it works](#how-it-works) · [Tech stack](#tech-stack) · [Run locally](#run-locally)
 
-Workit-Frontend : https://github.com/Surya1087/Workit/tree/main/Workit-Frontend
+## How it works
 
-Workit-Backend : https://github.com/Surya1087/Workit/tree/main/Workit-Backend
+| Stage | For clients | For freelancers |
+| --- | --- | --- |
+| Discover | Publish a brief with a budget. | Search gigs, filter by budget, and save promising projects. |
+| Hire | Compare proposals and choose a freelancer. | Showcase your portfolio, submit a bid, and track its status. |
+| Collaborate | Set milestones with due dates and amounts. | Discuss details in chat and submit work for review. |
+| Review | Approve a milestone or request changes. | Track feedback and resubmit revised work. |
 
-✨ Platform Features : 
-- User Authentication — Secure login/signup powered by Clerk
-- Browse & Search Gigs — Discover open freelance opportunities
-- Advanced Filters & Pagination — Filter gigs by budget, date, status, and sorting
-- Post New Gigs — Clients can create and publish gig listings
-- Submit & Manage Bids — Freelancers bid on relevant gigs
-- Hire Freelancers — Atomic, race-condition-safe hiring flow
-- Real-time Notifications — Instant "You Got Hired!" alerts via Socket.io
-- Notification History — Persistent log stored in localStorage
-- Profiles & Portfolios — Share skills, bio, availability, and work samples
-- Saved Gigs — Save opportunities to a server-backed shortlist
-- Responsive Design — Works seamlessly on desktop and mobile
+Each assigned gig has a shared milestone list, so both sides can see what’s in progress, what needs review, and what’s been approved. Direct messages keep the conversation going, and real-time notifications let freelancers know when they’re hired.
 
-* Frontend :
+## Tech stack
 
-A modern React-based UI for browsing gigs, placing bids, and receiving real-time updates.
+| Area | Technologies |
+| --- | --- |
+| [Frontend](./Workit-Frontend) | React 19, Vite, React Router, Tailwind CSS |
+| State and data fetching | Redux Toolkit, TanStack Query, Axios |
+| [Backend](./Workit-Backend) | Node.js, Express, MongoDB, Mongoose |
+| Authentication | Clerk |
+| Real-time updates | Socket.IO |
 
-* Tech Stack :
+## Run locally
 
- Technology :  Purpose  ->
- React 19 + Vite : UI framework & build tool 
- Tailwind CSS : Utility-first styling 
- Redux Toolkit : Global state management 
- React Router : Client-side routing 
- Clerk React : Authentication & user sessions 
- Socket.io-client : Real-time notifications 
- Axios : HTTP API calls 
+Use Node.js 22.12 or newer, npm, a running MongoDB instance (local or [Atlas](https://www.mongodb.com/atlas)), and a [Clerk development application](https://dashboard.clerk.com/).
 
-* Project Structure
+### 1. Install dependencies
 
-```
-src/
-├── components/    # Reusable UI components
-├── pages/         # Page-level components (routes)
-├── hooks/         # Custom hooks (socket, auth, API)
-├── store/         # Redux store & feature slices
-├── services/      # Axios API client
-└── config/        # Environment & app configuration
+```bash
+git clone https://github.com/Surya1087/Workit.git
+cd Workit
+npm ci --prefix Workit-Backend
+npm ci --prefix Workit-Frontend
 ```
 
-*  Setup Instructions
+### 2. Configure the app
 
-*  Prerequisites
+Copy the environment templates from the repository root.
 
-- Node.js v18+
-- npm or yarn
-- A running Workit Backend instance
-- A [Clerk](https://clerk.com) account
-
-*  Steps
-
-1. Clone & navigate
-   ```bash
-   git clone https://github.com/Surya1087/Workit.git
-   cd Workit/Workit-Frontend
-   ```
-
-2. Install dependencies
-   ```bash
-   npm install
-   ```
-
-3. Configure environment
-   ```bash
-   cp .env.example .env
-   ```
-
-4. Start the dev server
-   ```bash
-   npm run dev
-   ```
-
-*  Environment Variables
-
-```env
- VITE_API_BASE_URL=http://localhost:5000/api  # Backend API base URL
-VITE_CLERK_PUBLISHABLE_KEY=pk_test_...       # Clerk publishable key
+```bash
+cp Workit-Backend/.env.example Workit-Backend/.env
+cp Workit-Frontend/.env.example Workit-Frontend/.env
 ```
 
-*  Available Scripts
+Use keys from the same Clerk development application in both files.
 
- Command : Description ->
+| File | Setting | What to use |
+| --- | --- | --- |
+| `Workit-Backend/.env` | `MONGODB_URI` | Keep the default for local MongoDB or enter your Atlas connection string. |
+| `Workit-Backend/.env` | `CLERK_SECRET_KEY` | Your Clerk secret key. Keep it on the server. |
+| `Workit-Frontend/.env` | `VITE_CLERK_PUBLISHABLE_KEY` | Your Clerk publishable key. |
 
- `npm run dev` : Start Vite development server 
- `npm run build` : Build for production 
- `npm run preview` : Preview the production build 
+The templates pair the frontend on port `5173` with the backend on port `5000`. If you change either port, update the matching URL in the other app’s environment file.
 
-*  Notification System
+### 3. Start both services
 
-- Socket.io Connection — Established automatically on login
-- Instant Alerts — "You Got Hired!" without any page refresh
-- Unread Badge — Bell icon shows count of unread notifications
-- Persistent History — Stored in `localStorage`, survives reloads
-- Browser Push Notifications — Native alerts for background events
-- Click-to-Navigate — Each notification links to the relevant page
+Open two terminals in the repository root. Start the backend in the first.
 
-* Backend
-
-A Node.js/Express REST API with atomic hiring logic and real-time Socket.io notifications.
-
-* Tech Stack
-
-* Technology : Purpose ->
- Node.js + Express.js : Server framework 
- MongoDB + Mongoose : Database & ODM 
- Socket.io : Real-time event notifications 
- Clerk : Authentication & identity 
- Clerk Bearer Tokens : Secure session handling
-
-* Project Structure
-
-```
-src/
-├── controllers/    # Route business logic
-├── models/         # Mongoose schemas (Gig, Bid, User)
-├── routes/         # Express API route definitions
-├── middleware/     # Auth validation & request guards
-├── utils/          # Socket.io helpers & utilities
-└── config/         # Database connection configuration
+```bash
+npm run dev --prefix Workit-Backend
 ```
 
-* Setup Instructions
+Start the frontend in the second.
 
-* Prerequisites
-
-- Node.js v18+
-- MongoDB (local or [Atlas](https://cloud.mongodb.com))
-- A [Clerk](https://clerk.com) account
-- npm or yarn
-
-* Steps
-
-1. Clone & navigate
-   ```bash
-   git clone https://github.com/Surya1087/Workit.git
-   cd Workit/Workit-Backend
-   ```
-
-2. Install dependencies
-   ```bash
-   npm install
-   ```
-
-3. Configure environment
-   ```bash
-   cp .env.example .env
-   ```
-
-4. Start MongoDB (local or connect to Atlas)
-
-5. Start the dev server
-   ```bash
-   npm run dev
-   ```
-
-* Environment Variables
-
-```env
-MONGODB_URI=mongodb://localhost:27017/workit    # MongoDB connection string
-CLERK_SECRET_KEY=sk_test_...                    # Clerk secret key
-PORT=5000                                        # Server port
-CLIENT_URL=http://localhost:5173                 # Frontend URL (CORS)
+```bash
+npm run dev --prefix Workit-Frontend
 ```
 
-* API Endpoints
-
-* Authentication
-
- Method : Endpoint : Description : Auth ->
- GET : `/api/auth/me` : Get current user : ✅ 
-
-* Gigs
-
-Method : Endpoint : Description : Auth ->
-  GET : `/api/gigs` : List gigs with search, filters, sorting, and pagination : ❌
-  GET : `/api/gigs/my` : List the current user's gigs : ✅
- POST : `/api/gigs` : Create a new gig : ✅ 
- GET : `/api/gigs/:id` : Get details of a specific gig : ❌ 
-
-* Bids
-
-Method : Endpoint : Description : Auth ->
-POST : `/api/bids` : Submit a bid on a gig : ✅ 
-GET : `/api/bids/:gigId` : Get all bids for a gig (owner only) : ✅ 
- PATCH : `/api/bids/:bidId/hire` : Hire a freelancer (uses transactions) : ✅
-
-* Messages
-
-  GET : `/api/messages` : List conversations : ✅
-  GET : `/api/messages/:userId` : Get a conversation : ✅
-  POST : `/api/messages` : Send a message : ✅
-
-* Profiles and saved gigs
-
-  GET : `/api/users/me/profile` : Get the current user's profile : ✅
-  PATCH : `/api/users/me/profile` : Update the current user's profile : ✅
-  GET : `/api/saved-gigs` : List saved gigs : ✅
-  POST : `/api/saved-gigs/:gigId` : Save a gig : ✅
-  DELETE : `/api/saved-gigs/:gigId` : Remove a saved gig : ✅
-
-* Notable Implementations
-
-* Transactional Hiring
-
-The `PATCH /api/bids/:bidId/hire` endpoint uses MongoDB transactions to guarantee:
-
-- Only one freelancer can ever be hired per gig — no duplicates
-- All writes (gig status + bid statuses) are atomic
-- Failed operations are fully rolled back
-- Concurrent hire requests (race conditions) are safely prevented
-
-* Real-time Notifications
-
-When a freelancer is hired, the server immediately emits a Socket.io event to their connected client — no polling, no page refresh required.
-
-* Available Scripts
-
- Command : Description ->
- `npm run dev` : Start server with hot reload (nodemon) 
- `npm start` : Start server in production mode 
+Open [Workit on localhost](http://localhost:5173). To explore both sides of a gig, post one from a client account and use a second account in a private browser window to submit a proposal.
